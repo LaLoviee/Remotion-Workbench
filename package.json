@@ -1,0 +1,49 @@
+{
+  "name": "remotion-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local full-stack Remotion motion graphics workbench with live preview and MP4 rendering.",
+  "scripts": {
+    "dev": "tsx server/index.ts",
+    "build": "vite build",
+    "start": "tsx server/index.ts --prod",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/lang-javascript": "^6.2.4",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.5",
+    "@remotion/bundler": "^4.0.540",
+    "@remotion/cli": "^4.0.540",
+    "@remotion/media-utils": "^4.0.540",
+    "@remotion/player": "^4.0.540",
+    "@remotion/renderer": "^4.0.540",
+    "@remotion/shapes": "^4.0.540",
+    "@remotion/transitions": "^4.0.540",
+    "@tailwindcss/vite": "^4.1.4",
+    "@uiw/react-codemirror": "^4.23.13",
+    "esbuild": "^0.25.2",
+    "express": "^5.1.0",
+    "lucide-react": "^0.511.0",
+    "mediabunny": "^1.66.0",
+    "msedge-tts": "^2.1.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.540",
+    "tailwindcss": "^4.1.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

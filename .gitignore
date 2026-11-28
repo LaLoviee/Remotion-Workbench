@@ -1,0 +1,10 @@
+node_modules/
+dist/
+output/
+.render-jobs/
+public/tts/
+public/*.mp3
+public/*.wav
+.env
+.env.*
+.DS_Store
