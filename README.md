@@ -1,177 +1,133 @@
 # Remotion Workbench
 
-Workbench full-stack lokal untuk membuat, mem-preview secara langsung, dan merender video motion graphics berbasis **Remotion** (`TSX`) menjadi file **H.264 MP4**, lengkap dengan fitur **Auto-TTS** yang otomatis menyinkronkan audio narasi/dialog dengan durasi komposisi dan subtitle.
+Workbench web untuk membuat video dengan **Remotion (TSX)**: editor live, preview, adegan gaya **roblox-hd**, backsound, sound effect, voice over, database per pengguna, dan render **MP4** langsung di browser. Siap di-deploy ke **Vercel**.
 
-## Fitur Utama
+Pengguna tidak perlu mengisi API key apa pun di web.
 
-- **Live TSX Editor**: Editor CodeMirror dengan syntax highlighting, deteksi error syntax (`esbuild`) dan runtime secara cepat.
-- **Live Preview Player**: Preview langsung di browser menggunakan `@remotion/player` dengan pengaturan resolusi, FPS, dan durasi real-time.
-- **Template Bawaan**: Tersedia 4 template siap pakai (*Kinetic Telemetry*, *Multi-Scene Transitions*, *Three.js Procedural 3D*, dan *Auto-TTS Indonesian Dialogue*).
-- **Auto-TTS & Sinkronisasi Otomatis (`@workbench/tts`)**:
-  - Mendukung **Edge TTS** (gratis, tanpa API key sebagai fallback otomatis), **Gemini Audio** (Google AI Studio), dan **ElevenLabs**.
-  - Komponen `<AutoVoice>`, hook `useAutoVoice`, dan `useAutoVoiceTimeline` untuk menyinkronkan suara, subtitle, dan total durasi video (`AUTO`).
-- **Render Lokal ke MP4**: Rendering headless via `@remotion/bundler` & `@remotion/renderer` dengan progress bar real-time (SSE) dan hasil tersimpan di `./output/`.
+## Deploy ke Vercel
 
----
+### 1. Siapkan database (Supabase)
 
-## Prasyarat
+1. Buat project di [supabase.com](https://supabase.com).
+2. Buka **SQL Editor**, tempel isi [`supabase/migrations/20261230000000_workbench.sql`](supabase/migrations/20261230000000_workbench.sql), lalu **Run**. (Atau pakai CLI: `supabase link` lalu `supabase db push`.)
+3. Buka **Authentication → URL Configuration**, isi **Site URL** dengan alamat Vercel kamu.
+4. Untuk webinar, matikan **Confirm email** di **Authentication → Sign In / Providers → Email** supaya peserta bisa langsung masuk setelah daftar. Email bawaan Supabase dibatasi jumlahnya per jam.
 
-- **Node.js** (disarankan v20 atau v22+)
-- **npm**
+### 2. Deploy
 
----
+1. Di Vercel pilih **Add New → Project**, lalu import repo ini. Pengaturan build sudah dibaca dari `vercel.json`.
+2. Isi environment variables di bawah.
+3. Klik **Deploy**.
 
-## Instalasi & Menjalankan
+### Environment variables
 
-1. **Install dependencies:**
+| Nama | Wajib | Isi |
+|---|---|---|
+| `SUPABASE_URL` | untuk fitur simpan | URL project, mis. `https://xxxx.supabase.co` |
+| `SUPABASE_ANON_KEY` | untuk fitur simpan | Kunci **anon / publishable**. Nama `SUPABASE_PUBLISHABLE_KEY` juga dikenali |
 
-   ```bash
-   npm install
-   ```
+Keduanya dibaca server lewat `api/config.ts`. Jangan pernah memakai kunci `service_role` / secret di sini. Tanpa variabel ini, editor, preview, audio, dan render tetap jalan; hanya login dan simpan yang tidak aktif.
 
-2. **Jalankan mode development:**
+## Menjalankan di komputer
 
-   ```bash
-   npm run dev
-   ```
-
-   Server akan berjalan di `http://localhost:3000` (Express API + Vite dev middleware, bind ke `127.0.0.1`).
-
-3. **Mode produksi (opsional):**
-
-   ```bash
-   npm run build
-   npm run start
-   ```
-
-4. **Cek TypeScript (opsional):**
-
-   ```bash
-   npm run typecheck
-   ```
-
----
-
-## Tutorial Penggunaan
-
-### 1. Menulis atau Memilih Template Komposisi
-- Di panel kiri (**`Composition.tsx`**), tulis komponen React/Remotion kamu.
-- Export komponen dengan `export const MyComposition = ...` atau `export default ...` (nama lain yang dikenali otomatis: `Main`, `Video`, `MyVideo`, `Scene`, `Composition`, `App`).
-- Kamu juga bisa memilih contoh lewat dropdown **`Load Template...`** atau menekan **`Reset`** untuk kembali ke template awal.
-- Tekan **`Ctrl + S`** / **`Ctrl + Enter`** (di macOS: `Cmd + S` / `Cmd + Enter`) atau klik **`Apply / Update Preview`** untuk meng-compile dan memperbarui preview.
-
-### 2. Mengatur Resolusi, FPS, dan Durasi
-Di panel kanan bawah:
-- **Resolution**: Pilih preset (`1080 × 1920` Vertical 9:16, `1920 × 1080` Landscape 16:9, `1080 × 1080` Square 1:1) atau ubah angka lebar/tinggi secara custom (`64`–`3840` px).
-- **Frame Rate**: Pilih `24`, `30`, atau `60` FPS.
-- **Duration**: Atur durasi dalam detik (`SEC`) atau frame (`FRM`), atau biarkan tombol **`AUTO`** aktif agar durasi video otomatis mengikuti total panjang audio dari `<AutoVoice>` / `useAutoVoiceTimeline` (kecuali jika komposisi kamu mengekspor `calculateMetadata`).
-
-### 3. Mengatur Voice AI / Auto-TTS
-Di bagian **Voice AI Provider**:
-- **Tanpa API Key (Gratis)**: Kosongkan kolom API Key. Workbench otomatis memakai **Edge TTS** (`id-ID-ArdiNeural` untuk pria / `id-ID-GadisNeural` untuk wanita).
-- **Gemini Audio**: Pilih `Gemini Audio (Google AI Studio)`, pilih voice (`Charon`, `Puck`, `Fenrir`, `Kore`, `Aoede`, atau `Auto`), lalu masukkan API Key Google AI Studio (`AIza...`). Jika request ke Gemini gagal, sistem otomatis fallback ke Edge TTS.
-- **ElevenLabs**: Pilih `ElevenLabs (Multilingual v2)`, masukkan Voice ID (opsional, ada default), dan API Key (`sk_...`).
-
-> **Keamanan API Key**: API Key disimpan di `localStorage` browser kamu (`workbench.tts.apiKey.<provider>`) dan hanya dikirim ke server lokal saat memproses audio/render, tidak pernah ditulis ke file repositori.
-
-### 4. Render ke MP4
-1. Pastikan status editor **`SYNCED`** (tidak ada error syntax/runtime).
-2. Klik **`Render Video (MP4)`**.
-3. Pantau progress bundling & rendering frame secara real-time.
-4. Setelah selesai, file tersimpan di folder `./output/` (format `render_<timestamp>_<jobId>.mp4`) dan bisa langsung diunduh lewat tombol **`Download MP4`**.
-
----
-
-## Import yang Tersedia di Editor
-
-Komposisi di editor dapat langsung mengimpor modul berikut:
-
-- `react`, `react-dom`
-- `remotion`
-- `@remotion/shapes`
-- `@remotion/transitions` (serta `/fade`, `/slide`, `/wipe`, `/flip`, `/clock-wipe`, `/none`)
-- `lucide-react`
-- `three`
-- `@workbench/tts` (alias lain: `remotion-workbench/tts`, `./AutoVoice`, `./tts`)
-
----
-
-## Contoh Penggunaan Auto-TTS (`@workbench/tts`)
-
-### A. Satu Klip Suara dengan `<AutoVoice>`
-
-```tsx
-import React from 'react';
-import { AbsoluteFill } from 'remotion';
-import { AutoVoice, TTS_MOODS, TTS_VOICES } from '@workbench/tts';
-
-export const MyComposition: React.FC = () => {
-  return (
-    <AbsoluteFill style={{ backgroundColor: '#0B0C0E', color: '#ECEEF2' }}>
-      <AutoVoice
-        text="Halo! Ini contoh narasi otomatis yang durasinya langsung sinkron."
-        voice={TTS_VOICES.ARDI}
-        mood={TTS_MOODS.TENSE} // opsional: 'sleepy' | 'tense' | 'panic' | 'whisper'
-        startFrom={0}
-        playbackRate={1.0}
-      />
-    </AbsoluteFill>
-  );
-};
+```bash
+npm install
+cp .env.example .env    # opsional, isi untuk mengaktifkan database
+npm run dev             # http://localhost:3000
 ```
 
-### B. Multi-Dialog & Subtitle Sinkron dengan `useAutoVoiceTimeline`
+Perintah lain: `npm run build`, `npm start` (mencoba hasil build), `npm run typecheck`.
+
+## Render MP4
+
+Render berjalan **di browser pengguna** memakai `@remotion/web-renderer` (WebCodecs), bukan di server. Serverless function punya batas waktu dan memori, sedangkan render video bisa memakan beberapa menit dan butuh Chromium. Dengan cara ini tidak ada antrean, tidak ada timeout, dan 100 peserta webinar merender di komputer masing-masing.
+
+- Pakai **Chrome atau Edge** terbaru di komputer, dan biarkan tab tetap terbuka selama render.
+- Kecepatan mengikuti komputer pengguna. Untuk percobaan, kecilkan dulu resolusinya.
+- MP4 langsung terunduh. Server hanya mencatat riwayatnya, tidak menyimpan videonya.
+- Web renderer mendukung sebagian CSS. Yang tidak didukung antara lain `::before`/`::after`. Daftar lengkap: [batasan client-side rendering](https://www.remotion.dev/docs/client-side-rendering/limitations).
+- Remotion gratis untuk perorangan dan tim kecil. Perusahaan perlu mengecek [lisensinya](https://www.remotion.dev/license).
+
+## Memakai editor
+
+- Tulis, tempel, atau klik **Buka .tsx**. Code yang ditempel langsung jalan di preview. Setelah mengedit manual, tekan **Ctrl+S**.
+- Export komponen sebagai `MyComposition` atau `default`.
+- Kalau ada error, barisnya disorot merah dan pesannya tampil di bawah editor.
+
+Modul yang bisa diimpor: `react`, `remotion`, `three`, `lucide-react`, `@workbench/roblox`, `@workbench/tts`, `@react-three/fiber`, `@remotion/three`, `@remotion/media`, `@remotion/media-utils`, `@remotion/shapes`, `@remotion/transitions`, `@remotion/paths`, `@remotion/noise`, `@remotion/motion-blur`, dan `@remotion/google-fonts/<NamaFont>`.
+
+### Adegan roblox-hd
 
 ```tsx
-import React from 'react';
-import { AbsoluteFill } from 'remotion';
-import { AutoVoice, TTS_VOICES, useAutoVoiceTimeline } from '@workbench/tts';
+import { RobloxScene } from '@workbench/roblox';
 
-const LINES = [
-  { text: 'Baris pertama dibacakan oleh Ardi.', voice: TTS_VOICES.ARDI },
-  { text: 'Baris kedua dilanjutkan otomatis oleh Gadis.', voice: TTS_VOICES.GADIS, pauseAfterSeconds: 0.3 },
-];
-
-export const MyComposition: React.FC = () => {
-  const timeline = useAutoVoiceTimeline(LINES, {
-    gapInSeconds: 0.25,
-    tailInSeconds: 0.4,
-  });
-
-  return (
-    <AbsoluteFill style={{ backgroundColor: '#0B0C0E', color: '#ECEEF2', justifyContent: 'center', alignItems: 'center', padding: 64 }}>
-      {timeline.items.map((item) => (
-        <AutoVoice
-          key={item.index}
-          text={item.text}
-          voice={item.voice}
-          startFrom={item.startFrame}
-          durationInFrames={item.durationInFrames}
-          playbackRate={item.playbackRate}
-        />
-      ))}
-      <p style={{ fontSize: 48, textAlign: 'center' }}>
-        {timeline.displayLine?.text ?? ''}
-      </p>
-    </AbsoluteFill>
-  );
-};
+export const MyComposition = () => <RobloxScene naskah={{
+  adegan: [{
+    durasi: 3, lokasi: 'desa', tempat: 'warung',
+    kamera: { tipe: 'depan', jarak: 12, tinggi: 2 },
+    aktor: [{ nama: 'Bu Warti' }, { nama: 'Lia', x: 1.6 }],
+    dialog: [{ mulai: 0.4, selesai: 2.4, nama: 'Lia', teks: 'Bu, beli es satu.' }],
+  }],
+}} />;
 ```
 
----
+Engine-nya sama dengan skill roblox-hd: gaya tenun, lokasi `desa`, `kota`, `sawah`, `kelas`, `studio`, dengan rute jalan otomatis. Tab **Naskah JSON** menerima JSON skill itu apa adanya, dan tab **Karakter** membuat karakter baru. File `.tsx` mandiri yang memakai `three` dan `AutoVoice` juga bisa langsung ditempel.
 
-## Struktur Proyek & API Lokal
+Kalau skill roblox-hd diperbarui: `python3 scripts/build-roblox-engine.py <folder-skill>`, lalu `bash scripts/uji-dunia.sh <folder-skill>`.
 
-- `src/` — Frontend React + CodeMirror editor + Remotion Player + modul `@workbench/tts`.
-- `server/` — Backend Express (`server/index.ts`), compiler TSX (`server/compile.ts`), render pipeline (`server/renderManager.ts`), dan synthesizer/cache TTS (`server/tts.ts`).
-- `public/tts/` — Cache audio hasil sintesis TTS (di-ignore oleh Git).
-- `output/` — Hasil render video `.mp4` (di-ignore oleh Git).
+## Backsound, sound effect, dan voice over
 
-Endpoint API lokal yang tersedia:
-- `GET /api/health` — Cek status server.
-- `POST /api/compile` — Compile TSX ke JS via esbuild.
-- `GET /api/tts/voices` — Daftar preset voice rekomendasi.
-- `POST /api/tts` & `POST /api/tts/prepare` — Generate dan pre-cache audio TTS.
-- `POST /api/render` — Memulai render job MP4.
-- `GET /api/render/:jobId/events` — Stream progress render (SSE).
-- `GET /api/renders` & `GET /api/download/:fileName` — Daftar dan download hasil render MP4.
+Semuanya ada di panel **Audio** di bawah. Suara baru masuk di posisi garis merah.
+
+| Mau apa | Caranya |
+|---|---|
+| Backsound | Pilih dari **Backsound...** atau **Upload**. Klik barnya untuk volume, loop, fade in/out |
+| Sound effect | Klik penggaris waktu atau nama adegan untuk memilih posisi, lalu pilih dari **Sound effect...** |
+| VO untuk satu dialog | Di baris **Dialog**, klik kotak **+ VO**, lalu **Upload VO dialog ini** |
+| VO bebas / narasi | Klik **Voice over**, pilih file, lalu isi subtitle dan pembicaranya |
+| Geser atau potong | Tarik klip untuk menggeser, tarik ujungnya untuk memotong, atau isi angkanya |
+
+- **Durasi AUTO** mengikuti VO. Pada adegan roblox-hd, adegan dan subtitle memanjang mengikuti panjang VO dialognya.
+- **Kecilkan backsound saat VO** mengatur ducking dan seberapa kecil backsound jadinya.
+- Yang terdengar di preview adalah yang masuk ke MP4.
+- File upload maksimal 25 MB (MP3, WAV, M4A, OGG).
+- `<AutoVoice>` dan `useAutoVoiceTimeline` tetap berfungsi, tetapi suaranya dari file upload, bukan TTS. Dialog dicocokkan lewat teksnya, jadi kalau teks dialog diubah, VO-nya perlu dipasang lagi.
+
+Suara bawaan disintesis oleh `scripts/build-audio-library.py`, orisinal dan bebas dipakai.
+
+## Database
+
+| Tabel | Isi |
+|---|---|
+| `projects` | Code TSX, naskah JSON, pengaturan video, audio |
+| `characters` | Karakter custom |
+| `templates` | Template pribadi |
+| `render_history` | Riwayat render (ukuran, durasi, status) |
+| `audio_assets` | Data file suara. File-nya ada di bucket privat `audio` |
+
+Row Level Security aktif di semua tabel dan bucket: pengguna hanya bisa membaca dan mengubah miliknya sendiri. Template sengaja bersifat pribadi, karena menjalankan code TSX milik orang lain di browser bisa membahayakan akun.
+
+Draf terakhir juga tersimpan otomatis di browser.
+
+## Struktur
+
+```
+api/                 Vercel Functions: compile, config, health
+src/
+  App.tsx            Layout dan alur utama
+  components/        Editor, player, pengaturan video dan render
+  panels/            Audio, naskah JSON, karakter, project dan akun
+  runtime/           Menjalankan TSX pengguna; WorkbenchRoot menggabungkan video, subtitle, audio
+  roblox/            Engine roblox-hd, peta desa/kota, RobloxScene
+  audio/             Data audio, pustaka suara, ducking, penyimpanan file
+  tts/AutoVoice.tsx  API AutoVoice memakai file upload
+  lib/               Supabase, simpan project, render MP4
+  templates/         Template bawaan
+supabase/migrations/ Skema SQL dan RLS
+public/audio/        Backsound dan sound effect bawaan
+scripts/, tests/     Pembuat engine dan suara, pemeriksaan otomatis
+```
+
+## Lisensi pihak ketiga
+
+Engine roblox-hd gratis dan tidak boleh dijual. Font Oswald memakai SIL OFL (`public/fonts/OFL-Oswald.txt`). Proyek ini tidak berafiliasi dengan Roblox Corporation.

@@ -37,6 +37,31 @@ const seekTo = async (ratio) => {
   await page.mouse.click(box.x + box.width * ratio, box.y + 8);
   await page.waitForTimeout(4000);
 };
+/** Pastikan gambar benar-benar terisi (bukan hitam/polos) dan panel tidak saling menutup. */
+const picture = async () => {
+  const buf = await page.locator('.__remotion-player').first().screenshot({ type: 'png' });
+  return page.evaluate(async (b64) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+    const c = new OffscreenCanvas(40, 40);
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 40, 40);
+    const d = g.getImageData(0, 0, 40, 40).data;
+    const seen = new Set();
+    for (let i = 0; i < d.length; i += 4) seen.add(`${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`);
+    return { lebar: img.width, tinggi: img.height, warna: seen.size };
+  }, buf.toString('base64'));
+};
+const layout = () =>
+  page.evaluate(() => ({
+    luber: document.documentElement.scrollWidth - innerWidth,
+    terpotong: [...document.querySelectorAll('button,select,input:not([hidden])')]
+      .filter((e) => e.offsetParent && !e.closest('.cm-editor,.__remotion-player,[class*="overflow-hidden"][class*="relative"]'))
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1;
+      })
+      .map((e) => e.getAttribute('aria-label') || e.textContent?.trim().slice(0, 30)),
+  }));
 const errorBox = () => page.getByText(/^(Runtime Error|TSX Syntax Error)$/i);
 
 await step('halaman awal: template roblox-hd jalan', async () => {
@@ -47,9 +72,12 @@ await step('halaman awal: template roblox-hd jalan', async () => {
   await shot('01-awal');
   assert((await errorBox().count()) === 0, 'ada error di editor');
   assert((await page.getByText(/api key/i).count()) === 0, 'masih ada pengaturan API key');
+  const p = await picture();
+  assert(p.warna > 40, `gambar kosong ${JSON.stringify(p)}`);
+  return { ...p, ...(await layout()) };
 });
 
-for (const id of ['roblox-json', 'roblox-tenun', 'swiss-kinetic', 'multi-scene', 'three-wireframe', 'auto-voice-id']) {
+for (const id of ['roblox-json', 'roblox-tenun', 'swiss-kinetic', 'transitions-scenes', 'three-wireframe', 'auto-voice-id']) {
   await step(`template ${id}`, async () => {
     const sel = page.getByLabel('Load template');
     const has = await sel.locator(`option[value="${id}"]`).count();
@@ -60,6 +88,9 @@ for (const id of ['roblox-json', 'roblox-tenun', 'swiss-kinetic', 'multi-scene',
     await seekTo(0.45);
     await shot(`02-${id}`);
     assert((await errorBox().count()) === 0, await page.locator('.text-red-200').first().innerText());
+    const p = await picture();
+    assert(p.warna > 6, `gambar kosong ${JSON.stringify(p)}`);
+    return p;
   });
 }
 
@@ -148,6 +179,7 @@ await step('ukuran HP tidak rusak', async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(1500);
   await shot('07-hp');
+  return layout();
 });
 await step('tidak ada error halaman', async () => assert(errors.length === 0, errors.slice(0, 3).join(' || ')));
 
@@ -164,10 +196,21 @@ await step('audio ikut jalur render + ducking', async () => {
   assert(r.sfx > 0.3 && r.sfx_di_luar < 0.02, `SFX salah ${JSON.stringify(r)}`);
   return r;
 });
-for (const [id, frame] of [['roblox-cerita', 45], ['roblox-tenun', 40], ['swiss-kinetic', 90], ['multi-scene', 70], ['three-wireframe', 30], ['auto-voice-id', 60]]) {
+for (const [id, frame] of [['roblox-cerita', 45], ['roblox-tenun', 40], ['swiss-kinetic', 90], ['transitions-scenes', 70], ['three-wireframe', 30], ['auto-voice-id', 60]]) {
   await step(`gambar diam web renderer: ${id}`, async () => {
     const url = await check.evaluate(([i, f]) => window.check.still(i, f), [id, frame]);
     fs.writeFileSync(`${OUT}/10-render-${id}.jpg`, Buffer.from(url.split(',')[1], 'base64'));
+    const warna = await check.evaluate(async (u) => {
+      const img = await createImageBitmap(await (await fetch(u)).blob());
+      const g = new OffscreenCanvas(40, 40).getContext('2d');
+      g.drawImage(img, 0, 0, 40, 40);
+      const d = g.getImageData(0, 0, 40, 40).data;
+      const seen = new Set();
+      for (let i = 0; i < d.length; i += 4) seen.add(`${d[i] >> 4},${d[i + 1] >> 4},${d[i + 2] >> 4}`);
+      return seen.size;
+    }, url);
+    assert(warna > 6, `gambar kosong, ${warna} warna`);
+    return `${warna} warna`;
   });
 }
 await browser.close();
