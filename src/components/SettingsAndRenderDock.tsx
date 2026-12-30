@@ -9,9 +9,9 @@ export interface ResolutionPreset {
 }
 
 export const RESOLUTION_PRESETS: ResolutionPreset[] = [
-  { id: '1080x1920', label: '1080 × 1920 · Vertical 9:16', width: 1080, height: 1920 },
-  { id: '1920x1080', label: '1920 × 1080 · Landscape 16:9', width: 1920, height: 1080 },
-  { id: '1080x1080', label: '1080 × 1080 · Square 1:1', width: 1080, height: 1080 },
+  { id: '1080x1920', label: '1080 × 1920 · 9:16', width: 1080, height: 1920 },
+  { id: '1920x1080', label: '1920 × 1080 · 16:9', width: 1920, height: 1080 },
+  { id: '1080x1080', label: '1080 × 1080 · 1:1', width: 1080, height: 1080 },
 ];
 
 export interface RenderStatus {
@@ -78,26 +78,26 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
   const progressPct = renderStatus ? Math.max(0, Math.min(100, renderStatus.progress)) : 0;
 
   return (
-    <div className="shrink-0 border-t border-[#222630] bg-[#111317] p-3">
+    <div className="flex shrink-0 flex-wrap items-end gap-3 border-t border-[#222630] bg-[#111317] px-3 py-2">
       {/* Settings Grid */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <div className="flex min-w-0 flex-1 flex-wrap items-end gap-3">
         {/* Resolution */}
-        <div className="lg:col-span-5">
-          <label className="mb-1.5 block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-            Resolution
+        <div className="min-w-0">
+          <label className="wb-label mb-1 block">
+            Resolusi
           </label>
           <div className="flex gap-1.5">
             <select
               value={presetValue}
               onChange={(e) => onResolutionPresetChange(e.target.value)}
-              className="h-8 min-w-0 flex-1 border border-[#282D38] bg-[#171A21] px-2 text-xs text-[#ECEEF2] outline-none focus:border-[#FF4D2E]"
+              className="h-8 w-32 border border-[#282D38] bg-[#171A21] px-2 text-xs text-[#ECEEF2] outline-none focus:border-[#FF4D2E]"
             >
               {RESOLUTION_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
-              <option value="custom">Custom Dimensions</option>
+              <option value="custom">Ukuran lain</option>
             </select>
             <input
               type="number"
@@ -122,9 +122,9 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
         </div>
 
         {/* FPS */}
-        <div className="lg:col-span-3">
-          <label className="mb-1.5 block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-            Frame Rate
+        <div className="w-28">
+          <label className="wb-label mb-1 block">
+            FPS
           </label>
           <div className="grid h-8 grid-cols-3 border border-[#282D38] bg-[#171A21]">
             {[24, 30, 60].map((v) => {
@@ -148,10 +148,10 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
         </div>
 
         {/* Duration */}
-        <div className="lg:col-span-4">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <label className="block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-              Duration ({durationInFrames}F / {(durationInFrames / fps).toFixed(2)}s)
+        <div className="w-44">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <label className="wb-label block">
+              Durasi
             </label>
             {requiredFrames !== null &&
               !autoSyncDuration &&
@@ -206,20 +206,20 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
       </div>
 
       {/* Render Action & Progress */}
-      <div className="mt-3 border-t border-[#1E222B] pt-3">
+      <div className="">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onRender}
             disabled={isRendering || !canRender}
-            className="inline-flex h-9 items-center gap-2 bg-[#FF4D2E] px-4 text-xs font-semibold tracking-wide text-white uppercase transition-colors hover:bg-[#FF6145] disabled:cursor-not-allowed disabled:bg-[#3A2320] disabled:text-[#8E7672]"
+            className="inline-flex h-9 items-center gap-2 bg-[#FF4D2E] px-4 text-xs font-semibold text-[#14161B] transition-colors hover:bg-[#FF6145] disabled:cursor-not-allowed disabled:bg-[#3A2320] disabled:text-[#8E7672]"
           >
             {isRendering ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Film className="h-3.5 w-3.5" />
             )}
-            <span>{isRendering ? 'Rendering MP4...' : 'Render Video (MP4)'}</span>
+            <span>{isRendering ? 'Merender...' : 'Render MP4'}</span>
           </button>
 
           {isRendering && (
@@ -249,7 +249,7 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
 
         {/* Progress Bar */}
         {renderStatus && (
-          <div className="mt-2.5">
+          <div className="mt-1.5 w-64 max-w-full">
             <div className="mb-1 flex items-center justify-between font-mono-tech text-[11px]">
               <span
                 className={

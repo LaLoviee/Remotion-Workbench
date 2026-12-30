@@ -33,9 +33,12 @@ page.on('dialog', (d) => void d.accept());
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png` });
 const synced = () => page.getByText(/^Synced/).waitFor();
 const seekTo = async (ratio) => {
-  const box = await page.getByRole('slider', { name: 'Posisi video' }).boundingBox();
-  await page.mouse.click(box.x + box.width * ratio, box.y + 8);
-  await page.waitForTimeout(4000);
+  const box = await page.locator('.__remotion-player').first().boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + 12 + (box.width - 24) * ratio, box.y + box.height - 10);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(3000);
 };
 /** Pastikan gambar benar-benar terisi (bukan hitam/polos) dan panel tidak saling menutup. */
 const picture = async () => {
@@ -74,7 +77,10 @@ await step('halaman awal: template roblox-hd jalan', async () => {
   assert((await page.getByText(/api key/i).count()) === 0, 'masih ada pengaturan API key');
   const p = await picture();
   assert(p.warna > 40, `gambar kosong ${JSON.stringify(p)}`);
-  return { ...p, ...(await layout()) };
+  const bg = await page.locator('.cm-editor').first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  assert(bg === 'rgb(14, 16, 20)', `latar editor bukan gelap: ${bg}`);
+  assert(p.tinggi > 650, `preview terlalu kecil: ${p.tinggi}`);
+  return { ...p, bg, posisi: await page.getByText(/\d+\.\d \/ \d+\.\ds/).innerText(), ...(await layout()) };
 });
 
 for (const id of ['roblox-json', 'roblox-tenun', 'swiss-kinetic', 'transitions-scenes', 'three-wireframe', 'auto-voice-id']) {
@@ -124,10 +130,11 @@ await step('panel audio: backsound, sfx, VO, dialog, AUTO', async () => {
   await page.getByLabel('Load template').selectOption('roblox-cerita');
   await synced();
   await page.waitForTimeout(5000);
+  await page.getByRole('tab', { name: 'Audio' }).click();
   await page.getByLabel('Pilih backsound').selectOption({ label: 'Ceria' });
-  await seekTo(0.3);
+  await page.getByLabel('Taruh suara di').first().selectOption({ index: 2 });
   await page.getByLabel('Tambah sound effect').selectOption({ label: 'Langkah kaki' });
-  const before = await page.getByLabel('Voice over', { exact: true });
+  assert((await page.getByLabel('Mulai (dtk)').first().inputValue()) === '2.8', 'sound effect tidak di awal adegan 2');
   const sr = 8000;
   const wav = (sec) => {
     const n = sr * sec;
@@ -138,24 +145,23 @@ await step('panel audio: backsound, sfx, VO, dialog, AUTO', async () => {
     for (let i = 0; i < n; i++) b.writeInt16LE(Math.sin(i / 6) * 9000, 44 + i * 2);
     return { name: `vo-${sec}s.wav`, mimeType: 'audio/wav', buffer: b };
   };
-  await page.getByRole('button', { name: /\+ VO Berangkat yuk/ }).first().click();
-  await page.getByLabel('Upload VO dialog ini').last().setInputFiles(wav(5));
+  await page.getByLabel(/^Suara untuk: Berangkat yuk/).setInputFiles(wav(5));
   await page.waitForTimeout(4000);
-  const scene2 = await page.getByRole('button', { name: /^2\. rumah mc/ }).boundingBox();
-  const scene1 = await page.getByRole('button', { name: /^1\. rumah mc/ }).boundingBox();
-  assert(scene1.width > scene2.width * 1.4, `adegan 1 tidak memanjang mengikuti VO (${scene1.width} vs ${scene2.width})`);
-  await before.last().setInputFiles(wav(3));
-  await page.getByLabel('Subtitle (tampil selama klip)').fill('Narasi tambahan');
+  const sesudah = Number(await page.locator('input[max="600"], input[max="18000"]').last().inputValue());
+  assert(sesudah > 13.5, `durasi tidak mengikuti VO: ${sesudah}`);
+  await page.getByLabel('Upload narasi').setInputFiles(wav(3));
+  await page.getByLabel('Subtitle', { exact: true }).fill('Narasi tambahan');
   await page.waitForTimeout(3000);
   await shot('04-audio');
-  return (await page.getByText(/^Duration/).innerText()).trim();
+  return { durasi: sesudah };
 });
 await step('draf pulih setelah muat ulang', async () => {
   await page.waitForTimeout(1500);
   await page.reload();
   await synced();
   await page.waitForTimeout(6000);
-  assert((await page.getByRole('button', { name: /^Ceria/ }).count()) > 0, 'backsound hilang');
+  await page.getByRole('tab', { name: 'Audio' }).click();
+  assert((await page.getByLabel('Hapus backsound').count()) > 0, 'backsound hilang');
   assert((await page.getByText(/File suara tidak ditemukan/).count()) === 0, 'file upload hilang');
 });
 await step('tab naskah & karakter', async () => {
@@ -180,6 +186,33 @@ await step('ukuran HP tidak rusak', async () => {
   await page.waitForTimeout(1500);
   await shot('07-hp');
   return layout();
+});
+await step('kelancaran: memutar template utama', async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('tab', { name: 'Code TSX' }).click();
+  await page.getByLabel('Load template').selectOption('roblox-cerita');
+  await synced();
+  await page.waitForTimeout(4000);
+  const box = await page.locator('.__remotion-player').first().boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  return page.evaluate(async () => {
+    let n = 0;
+    let longest = 0;
+    let last = performance.now();
+    const end = last + 5000;
+    await new Promise((done) => {
+      const tick = () => {
+        const t = performance.now();
+        longest = Math.max(longest, t - last);
+        last = t;
+        n++;
+        if (t < end) requestAnimationFrame(tick);
+        else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    return { layar_per_detik: Math.round(n / 5), jeda_terlama_ms: Math.round(longest) };
+  });
 });
 await step('tidak ada error halaman', async () => assert(errors.length === 0, errors.slice(0, 3).join(' || ')));
 

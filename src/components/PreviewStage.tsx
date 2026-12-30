@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
-import { MonitorPlay } from 'lucide-react';
-import { playheadStore } from '../audio/playhead';
+import { useStore } from '../lib/store';
+import { playheadStore, qualityStore, setQuality, type PreviewQuality } from '../audio/playhead';
 
 interface PreviewStageProps {
   component: React.ComponentType | null;
@@ -12,6 +12,16 @@ interface PreviewStageProps {
   durationInFrames: number;
   playerRef: React.RefObject<PlayerRef | null>;
 }
+
+/** Terpisah dari PreviewStage supaya hanya angka ini yang diperbarui di setiap frame. */
+const FrameReadout: React.FC<{ fps: number; durationInFrames: number }> = ({ fps, durationInFrames }) => {
+  const frame = Math.min(useStore(playheadStore), durationInFrames - 1);
+  return (
+    <span className="text-[#ECEEF2]">
+      {(frame / fps).toFixed(1)} / {(durationInFrames / fps).toFixed(1)}s
+    </span>
+  );
+};
 
 export const PreviewStage: React.FC<PreviewStageProps> = ({
   component,
@@ -24,7 +34,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
 }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 640, height: 480 });
-  const [currentFrame, setCurrentFrame] = useState(0);
+  const quality = useStore(qualityStore);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -33,8 +43,8 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     const update = () => {
       const rect = el.getBoundingClientRect();
       setStageSize({
-        width: Math.max(160, Math.floor(rect.width - 32)),
-        height: Math.max(160, Math.floor(rect.height - 32)),
+        width: Math.max(160, Math.floor(rect.width - 16)),
+        height: Math.max(160, Math.floor(rect.height - 16)),
       });
     };
 
@@ -49,7 +59,6 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     if (!player) return;
 
     const onFrameUpdate = (e: { detail: { frame: number } }) => {
-      setCurrentFrame(e.detail.frame);
       playheadStore.set(e.detail.frame);
     };
 
@@ -73,41 +82,32 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     };
   }, [stageSize, width, height]);
 
-  const currentSec = (currentFrame / fps).toFixed(2);
-  const totalSec = (durationInFrames / fps).toFixed(2);
-
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#08090B]">
-      {/* Stage Header */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#222630] bg-[#111317] px-3.5">
-        <div className="flex items-center gap-2">
-          <MonitorPlay className="h-4 w-4 text-[#8E95A3]" />
-          <span className="text-xs font-medium tracking-wide text-[#ECEEF2] uppercase">
-            Live Player
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3 font-mono-tech text-xs text-[#A1A7B3]">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-[#222630] bg-[#111317] px-3">
+        <div className="font-mono-tech flex items-center gap-3 text-xs text-[#A1A7B3]">
+          <FrameReadout fps={fps} durationInFrames={durationInFrames} />
           <span>
             {width}×{height}
           </span>
-          <span className="text-[#353B48]">|</span>
-          <span>{fps} FPS</span>
-          <span className="text-[#353B48]">|</span>
-          <span className="text-[#ECEEF2]">
-            {String(Math.min(currentFrame, durationInFrames - 1)).padStart(3, '0')} /{' '}
-            {durationInFrames}F
-          </span>
-          <span className="text-[#727A8A]">
-            ({currentSec}s / {totalSec}s)
-          </span>
         </div>
+        <label className="flex items-center gap-2 text-xs text-[#A1A7B3]" title="Hanya memengaruhi preview. MP4 selalu mutu penuh.">
+          Preview
+          <select
+            className="wb-input"
+            value={quality}
+            onChange={(e) => setQuality(e.target.value as PreviewQuality)}
+          >
+            <option value="cepat">Cepat</option>
+            <option value="tajam">Tajam (berat)</option>
+          </select>
+        </label>
       </div>
 
       {/* Centered Aspect-Preserving Player Canvas */}
       <div
         ref={stageRef}
-        className="stage-grid-bg flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
+        className="stage-grid-bg flex min-h-0 flex-1 items-center justify-center overflow-hidden p-2"
       >
         {component ? (
           <div
@@ -136,7 +136,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
           </div>
         ) : (
           <div className="border border-[#252932] bg-[#111317] px-5 py-3 font-mono-tech text-xs text-[#8E95A3]">
-            Perbaiki error di editor, lalu klik Apply / Update Preview
+            Perbaiki error di editor, lalu klik Jalankan
           </div>
         )}
       </div>

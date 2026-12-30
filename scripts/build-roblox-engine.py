@@ -13,6 +13,12 @@ core=html.split('<script>',1)[1].split('</script>',1)[0]
 js=core+'\n'+scenes.replace("'use strict';",'',1)
 js=js.replace("return document.getElementById('out').toDataURL('image/jpeg',.97)}","return OUT}").replace("return document.getElementById('out').toDataURL('image/jpeg',.93)};","return OUT};")
 js=js.replace("document.getElementById('out')","OUT").replace('window.','G.')
+# mutu bisa diturunkan untuk preview: ukuran gambar (scale) dan bayangan (shadow)
+for lama,baru in (("const SZ=4096,","const "),("/4096.)","/${SZ}.)"),
+  ("out=OUT.getContext('2d');","out=OUT.getContext('2d');OUT.width=Math.round(W*SKALA_);OUT.height=Math.round(H*SKALA_);out.scale(SKALA_,SKALA_);"),
+  ("{if(LOWP)return lbox(","{if(LOWP||options.hemat)return lbox("),
+  ("tc.drawImage(cv,0,0)","tc.drawImage(cv,0,0,W,H)")):
+    assert js.count(lama)==1,(lama,js.count(lama));js=js.replace(lama,baru)
 assert 'toDataURL' not in js and "getElementById" not in js
 data=root/'src/roblox/data';data.mkdir(parents=True,exist_ok=True)
 for f in ('peta.json','peta_kota.json','karakter.json'):shutil.copy(skill/'assets'/f,data/f)
@@ -21,5 +27,5 @@ contoh=root/'src/roblox/contoh';shutil.rmtree(contoh,ignore_errors=True);shutil.
 "// DIBUAT OTOMATIS oleh scripts/build-roblox-engine.py dari skill roblox-hd. Jangan diedit manual.\n"
 "// Gratis; dilarang dijual, disewakan, atau dimasukkan ke paket berbayar (lisensi skill roblox-hd).\n"
 "/* eslint-disable */\n"
-"export function createRobloxEngine(OUT,options={}){\nconst G={SS:options.supersample||1};\n"+js+
+"export function createRobloxEngine(OUT,options={}){\nconst G={SS:options.supersample||1},SZ=options.shadow||4096,SKALA_=options.scale||1;\n"+js+
 "\nreturn {setup:G.setup,render:G.render,gl};\n}\n")

@@ -21,7 +21,7 @@ import { whenUserReady } from './remotionShim';
 import { RootFrameContext } from './rootFrame';
 
 /** Backsound + sound effect + VO dari panel audio. Dipakai sama persis di preview dan render MP4. */
-const AudioLayer: React.FC = () => {
+const AudioLayer: React.FC = React.memo(() => {
   const { fps, durationInFrames } = useVideoConfig();
   const audio = useStore(audioStore);
   const urls = useStore(assetUrls);
@@ -70,7 +70,8 @@ const AudioLayer: React.FC = () => {
       })}
     </>
   );
-};
+});
+AudioLayer.displayName = 'AudioLayer';
 
 const SubtitleLayer: React.FC = () => {
   const frame = useCurrentFrame();

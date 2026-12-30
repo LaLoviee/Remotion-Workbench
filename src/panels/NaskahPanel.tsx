@@ -30,7 +30,7 @@ export function parseNaskah(text: string): { naskah: Naskah | null; errors: stri
 
 export const NaskahPanel: React.FC<NaskahPanelProps> = ({ value, onChange, onApply }) => {
   const [errors, setErrors] = useState<string[]>([]);
-  const extensions = useMemo(() => [javascript(), workbenchTheme, workbenchHighlight], []);
+  const extensions = useMemo(() => [javascript(), workbenchHighlight], []);
 
   const apply = () => {
     const result = parseNaskah(value);
@@ -68,7 +68,7 @@ export const NaskahPanel: React.FC<NaskahPanelProps> = ({ value, onChange, onApp
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
-        <CodeMirror value={value} height="100%" className="h-full" extensions={extensions} onChange={onChange} />
+        <CodeMirror theme={workbenchTheme} value={value} height="100%" className="h-full" extensions={extensions} onChange={onChange} />
       </div>
       {errors.length > 0 && (
         <ul role="alert" className="max-h-40 shrink-0 list-disc overflow-y-auto border-t border-red-500/40 bg-[#170F12] py-2.5 pr-3 pl-8 text-xs leading-relaxed text-red-200">

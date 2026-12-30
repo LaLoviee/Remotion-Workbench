@@ -3,7 +3,7 @@ import { AbsoluteFill } from 'remotion';
 import { RobloxScene, type Naskah } from '@workbench/roblox';
 
 // Cerita gaya roblox-hd: karakter jalan di desa, berdialog, mampir ke warung, lalu ke kelas.
-// Setiap dialog muncul di panel audio (baris "Dialog") dan bisa diberi file voice over.
+// Setiap dialog muncul di tab Audio dan bisa diberi file suara.
 const naskah: Naskah = {
   judul: 'Hampir terlambat',
   fade_in: 0.3,

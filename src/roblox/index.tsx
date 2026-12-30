@@ -9,6 +9,7 @@ import {
 import { Audio } from '@remotion/media';
 import { useStore } from '../lib/store';
 import { registerCue, registerScenes, registerTotal } from '../audio/audioStore';
+import { qualityStore } from '../audio/playhead';
 import { lineKey } from '../audio/types';
 import { useTimelineOffset, useVoiceLookup } from '../tts/AutoVoice';
 import { createRobloxEngine, type RobloxEngine } from './engine.js';
@@ -22,23 +23,30 @@ const H = 1920;
 interface SharedEngine {
   engine: RobloxEngine;
   canvas: HTMLCanvasElement;
-  current: string | null;
+  script: unknown;
+  /** Rata-rata lama menggambar satu frame (ms), untuk menyesuaikan beban di komputer lambat. */
+  cost: number;
 }
-const engines = new Map<number, SharedEngine>();
+const MODES = {
+  render: { supersample: 1.5, shadow: 4096, scale: 1, hemat: false },
+  tajam: { supersample: 1, shadow: 4096, scale: 1, hemat: false },
+  cepat: { supersample: 0.5, shadow: 2048, scale: 0.5, hemat: true },
+};
+type Mode = keyof typeof MODES;
+const engines = new Map<Mode, SharedEngine>();
 
-/** Satu engine per kualitas, dipakai bersama supaya jumlah context WebGL tidak membengkak. */
-function getEngine(supersample: number): SharedEngine {
-  const found = engines.get(supersample);
+/** Satu engine per mutu, dipakai bersama supaya jumlah context WebGL tidak membengkak. */
+function getEngine(mode: Mode): SharedEngine {
+  const found = engines.get(mode);
   if (found && !found.engine.gl.isContextLost()) return found;
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
   const shared: SharedEngine = {
-    engine: createRobloxEngine(canvas, { supersample }),
+    engine: createRobloxEngine(canvas, MODES[mode]),
     canvas,
-    current: null,
+    script: null,
+    cost: 0,
   };
-  engines.set(supersample, shared);
+  engines.set(mode, shared);
   return shared;
 }
 
@@ -75,7 +83,9 @@ export const RobloxScene: React.FC<RobloxSceneProps> = ({ naskah, fit = 'cover',
   const lookup = useVoiceLookup();
   const stored = useStore(naskahStore);
   const source = naskah ?? stored;
-  const signature = source ? JSON.stringify(source) : '';
+  const signature = useMemo(() => (source ? JSON.stringify(source) : ''), [source]);
+  const quality = useStore(qualityStore);
+  const mode: Mode = isRendering ? 'render' : quality;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hasFont, setHasFont] = useState(fontReady);
 
@@ -145,20 +155,37 @@ export const RobloxScene: React.FC<RobloxSceneProps> = ({ naskah, fit = 'cover',
     };
   }, [hasFont, delayRender, continueRender]);
 
+  const engineScript = useMemo(
+    () => (script ? { ...script, fps, ...(mode === 'cepat' ? { ultra: false } : {}) } : null),
+    [script, fps, mode]
+  );
+
   useLayoutEffect(() => {
-    const ctx = canvasRef.current?.getContext('2d');
-    if (!ctx || !script || total === 0) return;
-    const shared = getEngine(isRendering ? 1.5 : 1);
-    const cfg = { ...script, fps };
-    const key = JSON.stringify(cfg);
-    if (shared.current !== key) {
-      shared.current = null;
-      shared.engine.setup(structuredClone(cfg));
-      shared.current = key;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx || !engineScript || total === 0) return;
+    const shared = getEngine(mode);
+    const paint = () => {
+      const started = performance.now();
+      if (shared.script !== engineScript) {
+        shared.script = null;
+        shared.engine.setup(structuredClone(engineScript));
+        shared.script = engineScript;
+      }
+      shared.engine.render(Math.max(0, Math.min(total - 1, frame)));
+      ctx.drawImage(shared.canvas, 0, 0, canvas.width, canvas.height);
+      shared.cost = shared.cost * 0.7 + (performance.now() - started) * 0.3;
+    };
+    // Di komputer lambat, sebagian frame preview dilewati supaya halaman tetap responsif.
+    // Frame terakhir (saat dijeda) selalu digambar.
+    const every = isRendering ? 1 : Math.min(4, Math.max(1, Math.ceil(shared.cost / 22)));
+    if (frame % every === 0 || shared.script !== engineScript) {
+      paint();
+      return;
     }
-    shared.engine.render(Math.max(0, Math.min(total - 1, frame)));
-    ctx.drawImage(shared.canvas, 0, 0);
-  }, [frame, fps, script, total, isRendering, hasFont]);
+    const timer = window.setTimeout(paint, 150);
+    return () => window.clearTimeout(timer);
+  }, [frame, engineScript, total, mode, isRendering, hasFont]);
 
   const scale = (fit === 'cover' ? Math.max : Math.min)(width / W, height / H);
   const boxW = Math.round(W * scale);
@@ -201,8 +228,8 @@ export const RobloxScene: React.FC<RobloxSceneProps> = ({ naskah, fit = 'cover',
     >
       <canvas
         ref={canvasRef}
-        width={W}
-        height={H}
+        width={W * MODES[mode].scale}
+        height={H * MODES[mode].scale}
         style={{
           position: 'absolute',
           left: Math.round((width - boxW) / 2),

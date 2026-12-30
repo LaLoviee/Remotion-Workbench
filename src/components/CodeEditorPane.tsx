@@ -142,7 +142,6 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
     () => [
       errorLineField,
       javascript({ jsx: true, typescript: true }),
-      workbenchTheme,
       workbenchHighlight,
       keymap.of([
         {
@@ -196,10 +195,10 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
               }
               e.target.value = '';
             }}
-            className="h-7 border border-[#282D38] bg-[#161920] px-2 text-xs text-[#C7CCD6] outline-none hover:border-[#3A4150] focus:border-[#FF4D2E]"
+            className="h-7 w-36 border border-[#282D38] bg-[#161920] px-2 text-xs text-[#C7CCD6] outline-none hover:border-[#3A4150] focus:border-[#FF4D2E]"
           >
             <option value="" disabled>
-              Load Template...
+              Template...
             </option>
             {(['roblox', 'umum'] as const).map((group) => (
               <optgroup key={group} label={group === 'roblox' ? 'Roblox-HD' : 'Umum'}>
@@ -251,7 +250,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             className="inline-flex h-7 items-center gap-1.5 border border-[#ECEEF2] bg-[#ECEEF2] px-3 text-xs font-semibold text-[#0B0C0E] transition-colors hover:bg-white disabled:opacity-50"
           >
             <Play className="h-3 w-3 fill-current" />
-            <span>{isCompiling ? 'Compiling...' : 'Apply / Update Preview'}</span>
+            <span>{isCompiling ? 'Memproses...' : 'Jalankan'}</span>
           </button>
         </div>
       </div>
@@ -260,6 +259,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
       <div className="min-h-0 flex-1 overflow-hidden">
         <CodeMirror
           ref={editorRef}
+          theme={workbenchTheme}
           value={code}
           height="100%"
           className="h-full"

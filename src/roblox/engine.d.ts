@@ -5,5 +5,5 @@ export interface RobloxEngine {
 }
 export function createRobloxEngine(
   canvas: HTMLCanvasElement,
-  options?: { supersample?: number }
+  options?: { supersample?: number; shadow?: number; scale?: number; hemat?: boolean }
 ): RobloxEngine;

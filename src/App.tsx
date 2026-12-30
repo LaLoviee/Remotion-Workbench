@@ -86,7 +86,7 @@ const hasAudio = (a: AudioProject): boolean =>
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-type LeftTab = 'tsx' | 'naskah' | 'karakter';
+type LeftTab = 'tsx' | 'audio' | 'naskah' | 'karakter';
 
 export default function App() {
   const [initial] = useState<Draft>(
@@ -139,7 +139,7 @@ export default function App() {
     []
   );
 
-  const [leftPct, setLeftPct] = useState(48);
+  const [leftPct, setLeftPct] = useState(46);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
 
@@ -543,6 +543,7 @@ export default function App() {
             {(
               [
                 ['tsx', 'Code TSX'],
+                ['audio', 'Audio'],
                 ['naskah', 'Naskah JSON'],
                 ['karakter', 'Karakter'],
               ] as const
@@ -574,6 +575,7 @@ export default function App() {
                 onDismissError={() => setEditorError(null)}
               />
             )}
+            {leftTab === 'audio' && <AudioPanel fps={fps} durationInFrames={durationInFrames} scannedDialog={scannedDialog} />}
             {leftTab === 'naskah' && (
               <NaskahPanel value={naskahText} onChange={setNaskahText} onApply={handleApplyNaskah} />
             )}
@@ -641,17 +643,6 @@ export default function App() {
           />
         </section>
       </main>
-
-      <AudioPanel
-        fps={fps}
-        durationInFrames={durationInFrames}
-        scannedDialog={scannedDialog}
-        onSeek={(frame) => {
-          const f = Math.max(0, Math.min(durationInFrames - 1, frame));
-          playheadStore.set(f);
-          playerRef.current?.seekTo(f);
-        }}
-      />
 
       {drawer && (
         <LibraryDrawer

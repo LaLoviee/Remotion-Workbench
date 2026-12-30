@@ -50,7 +50,8 @@ Render berjalan **di browser pengguna** memakai `@remotion/web-renderer` (WebCod
 
 ## Memakai editor
 
-- Tulis, tempel, atau klik **Buka .tsx**. Code yang ditempel langsung jalan di preview. Setelah mengedit manual, tekan **Ctrl+S**.
+- Tulis, tempel, atau klik **Buka .tsx**. Code yang ditempel langsung jalan di preview. Setelah mengedit manual, tekan **Ctrl+S** atau klik **Jalankan**.
+- Preview **Cepat** memakai gambar ringan supaya lancar. Pilih **Tajam** untuk melihat mutu penuh. MP4 selalu mutu penuh.
 - Export komponen sebagai `MyComposition` atau `default`.
 - Kalau ada error, barisnya disorot merah dan pesannya tampil di bawah editor.
 
@@ -77,18 +78,18 @@ Kalau skill roblox-hd diperbarui: `python3 scripts/build-roblox-engine.py <folde
 
 ## Backsound, sound effect, dan voice over
 
-Semuanya ada di panel **Audio** di bawah. Suara baru masuk di posisi garis merah.
+Semuanya ada di tab **Audio**.
 
 | Mau apa | Caranya |
 |---|---|
-| Backsound | Pilih dari **Backsound...** atau **Upload**. Klik barnya untuk volume, loop, fade in/out |
-| Sound effect | Klik penggaris waktu atau nama adegan untuk memilih posisi, lalu pilih dari **Sound effect...** |
-| VO untuk satu dialog | Di baris **Dialog**, klik kotak **+ VO**, lalu **Upload VO dialog ini** |
-| VO bebas / narasi | Klik **Voice over**, pilih file, lalu isi subtitle dan pembicaranya |
-| Geser atau potong | Tarik klip untuk menggeser, tarik ujungnya untuk memotong, atau isi angkanya |
+| Backsound | Pilih dari daftar atau **Upload**, lalu atur volume, fade, dan ulangi |
+| Suara untuk satu dialog | Di **Suara dialog**, klik **Upload suara** di sebelah dialognya |
+| Sound effect | Pilih dulu tempatnya (posisi video atau awal adegan), lalu pilih suaranya |
+| Narasi bebas | Di **Narasi & subtitle**, klik **Upload**, lalu isi pembicara dan subtitle |
+| Geser atau potong | Isi **Mulai**, **Potong awal**, **Potong akhir**, atau klik **Pindah ke posisi video** |
 
 - **Durasi AUTO** mengikuti VO. Pada adegan roblox-hd, adegan dan subtitle memanjang mengikuti panjang VO dialognya.
-- **Kecilkan backsound saat VO** mengatur ducking dan seberapa kecil backsound jadinya.
+- **Saat ada suara VO** mengatur seberapa kecil backsound jadinya ketika ada yang bicara.
 - Yang terdengar di preview adalah yang masuk ke MP4.
 - File upload maksimal 25 MB (MP3, WAV, M4A, OGG).
 - `<AutoVoice>` dan `useAutoVoiceTimeline` tetap berfungsi, tetapi suaranya dari file upload, bukan TTS. Dialog dicocokkan lewat teksnya, jadi kalau teks dialog diubah, VO-nya perlu dipasang lagi.
