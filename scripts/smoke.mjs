@@ -87,7 +87,7 @@ for (const id of ['roblox-json', 'roblox-tenun', 'swiss-kinetic', 'transitions-s
     await page.waitForTimeout(4000);
     await seekTo(0.45);
     await shot(`02-${id}`);
-    assert((await errorBox().count()) === 0, await page.locator('.text-red-200').first().innerText());
+    if ((await errorBox().count()) > 0) throw new Error(await page.locator('.text-red-200').first().innerText());
     const p = await picture();
     assert(p.warna > 6, `gambar kosong ${JSON.stringify(p)}`);
     return p;
