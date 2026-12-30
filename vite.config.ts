@@ -31,7 +31,8 @@ function apiFunctions(): Plugin {
     const file = match ? path.resolve('api', `${match[1]}.ts`) : '';
     if (!match || !fs.existsSync(file)) return next();
     try {
-      const fn = (await load(file))[req.method ?? 'GET'];
+      const method = req.method === 'HEAD' ? 'GET' : (req.method ?? 'GET');
+      const fn = (await load(file))[method];
       if (!fn) {
         res.statusCode = 405;
         return res.end();
