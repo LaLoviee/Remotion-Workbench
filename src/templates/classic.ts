@@ -1,18 +1,9 @@
-export interface CodeTemplate {
-  id: string;
-  label: string;
-  description: string;
-  recommendedWidth: number;
-  recommendedHeight: number;
-  recommendedFps: number;
-  recommendedFrames: number;
-  code: string;
-}
+import type { CodeTemplate } from './types';
 
-export const CODE_TEMPLATES: CodeTemplate[] = [
+export const CLASSIC_TEMPLATES: CodeTemplate[] = [
   {
     id: 'swiss-kinetic',
-    label: 'Kinetic Telemetry (Default)',
+    label: 'Kinetic Telemetry',
     description: 'Clean Swiss-grid motion graphics using remotion, @remotion/shapes, and lucide-react.',
     recommendedWidth: 1080,
     recommendedHeight: 1920,
@@ -466,8 +457,8 @@ export const MyComposition: React.FC = () => {
   },
   {
     id: 'auto-voice-id',
-    label: 'Auto-TTS Indonesian Dialogue',
-    description: 'Uses <AutoVoice> + useAutoVoiceTimeline so voice, subtitles, and video duration always sync automatically.',
+    label: 'Dialog + Voice Over Upload',
+    description: 'Memakai <AutoVoice> + useAutoVoiceTimeline: durasi dan subtitle mengikuti file VO yang diupload di panel audio.',
     recommendedWidth: 1080,
     recommendedHeight: 1920,
     recommendedFps: 30,
@@ -485,12 +476,12 @@ import { Mic } from 'lucide-react';
 
 const DIALOGUE_LINES = [
   {
-    text: 'Halo semuanya! Selamat datang di Remotion Workbench dengan Auto Text to Speech.',
+    text: 'Halo semuanya! Selamat datang di Remotion Workbench.',
     voice: TTS_VOICES.ARDI,
     playbackRate: 1.0,
   },
   {
-    text: 'Suara, durasi video, dan subtitle sekarang otomatis sinkron tanpa balapan atau kepotong.',
+    text: 'Upload suaramu di panel audio, lalu durasi dan subtitle ikut menyesuaikan.',
     voice: TTS_VOICES.GADIS,
     playbackRate: 1.0,
   },
@@ -508,8 +499,8 @@ export const MyComposition: React.FC = () => {
   const activeLine = timeline.displayLine ?? timeline.items[0];
   const isSecondSpeaker = activeLine?.index === 1;
   const activeSpeaker = isSecondSpeaker
-    ? 'Gadis · id-ID-GadisNeural'
-    : 'Ardi · id-ID-ArdiNeural';
+    ? 'Gadis'
+    : 'Ardi';
 
   const cardIn = spring({
     frame: frame - (activeLine?.startFrame ?? 0),
@@ -533,7 +524,7 @@ export const MyComposition: React.FC = () => {
         justifyContent: 'space-between',
       }}
     >
-      {/* Auto-Synced TTS Audio Tracks */}
+      {/* Suara dari file VO yang diupload */}
       {timeline.items.map((item) => (
         <AutoVoice
           key={item.index}
@@ -550,7 +541,7 @@ export const MyComposition: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Mic size={30} color="#FF4D2E" />
           <span style={{ fontSize: 24, letterSpacing: '0.16em', color: '#9BA1AE' }}>
-            AUTO-TTS STUDIO
+            VOICE OVER
           </span>
         </div>
         <span style={{ fontFamily: 'monospace', fontSize: 22, color: '#7D8596' }}>

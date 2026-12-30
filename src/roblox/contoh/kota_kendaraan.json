@@ -1,0 +1,83 @@
+{
+ "judul": "Jalan kota",
+ "karakter": {
+  "Rina": {
+   "preset": "MAYA",
+   "helm": "#2f6fb5"
+  },
+  "Dodi": {
+   "preset": "DIMAS",
+   "wajah": "BUDI"
+  },
+  "Tari": {
+   "preset": "KIRANA",
+   "wajah": "YUNA"
+  }
+ },
+ "adegan": [
+  {
+   "durasi": 1.7,
+   "lokasi": "kota",
+   "waktu": "sore",
+   "kamera": {
+    "tipe": "depan_rendah",
+    "dorong": "masuk"
+   },
+   "aktor": [
+    {
+     "nama": "Rina",
+     "kendaraan": "matic_retro",
+     "x": -1.4
+    },
+    {
+     "nama": "Dodi",
+     "kendaraan": "bebek",
+     "x": 1.6,
+     "helm_warna": "#d9382f"
+    }
+   ]
+  },
+  {
+   "durasi": 1.7,
+   "lokasi": "kota",
+   "waktu": "sore",
+   "klakson": [
+    0.4
+   ],
+   "kamera": {
+    "tipe": "samping",
+    "jarak": 10
+   },
+   "aktor": [
+    {
+     "kendaraan": "angkot",
+     "x": 0,
+     "z": 0,
+     "warna": "#2f6fb5"
+    },
+    {
+     "kendaraan": "mobil",
+     "x": 0,
+     "z": -11,
+     "warna": "#c8262c"
+    }
+   ]
+  },
+  {
+   "durasi": 1.6,
+   "lokasi": "kota",
+   "waktu": "sore",
+   "kamera": {
+    "tipe": "orbit"
+   },
+   "aktor": [
+    {
+     "nama": "Tari",
+     "kendaraan": "speda",
+     "x": 0,
+     "keranjang": true
+    }
+   ]
+  }
+ ]
+}

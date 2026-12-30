@@ -1,0 +1,70 @@
+import React from 'react';
+import { AbsoluteFill } from 'remotion';
+import { RobloxScene, type Naskah } from '@workbench/roblox';
+
+// Cerita gaya roblox-hd: karakter jalan di desa, berdialog, mampir ke warung, lalu ke kelas.
+// Setiap dialog muncul di panel audio (baris "Dialog") dan bisa diberi file voice over.
+const naskah: Naskah = {
+  judul: 'Hampir terlambat',
+  fade_in: 0.3,
+  karakter: {
+    Tio: { gender: 'cowok', rambut: 'jabrik', gaya_baju: 'hoodie', baju: 'kunyit', aksen: 'manggis' },
+    Lia: { preset: 'Lia' },
+  },
+  adegan: [
+    {
+      durasi: 2.8,
+      lokasi: 'desa',
+      tempat: 'rumah_mc',
+      waktu: 'pagi',
+      kamera: { tipe: 'depan', jarak: 13, tinggi: 2, dorong: 'masuk' },
+      aktor: [
+        { nama: 'Lia', aksi: 'diam', emosi: 'tawa' },
+        { nama: 'Tio', aksi: 'diam', emosi: 'senang' },
+      ],
+      dialog: [{ mulai: 0.5, selesai: 2.5, nama: 'Lia', teks: 'Berangkat yuk, masih pagi!' }],
+    },
+    {
+      durasi: 3,
+      lokasi: 'desa',
+      tempat: 'rumah_mc',
+      waktu: 'pagi',
+      kamera: { tipe: 'samping_depan', jarak: 11, tinggi: 2 },
+      aktor: [
+        { nama: 'Lia', aksi: 'jalan', ke: 'warung', bagian: 'tengah', x: -0.7 },
+        { nama: 'Tio', aksi: 'jalan', ke: 'warung', bagian: 'tengah', x: 0.7, emosi: 'tawa' },
+      ],
+      dialog: [{ mulai: 0.4, selesai: 2.4, nama: 'Tio', teks: 'Mampir warung dulu, ya.' }],
+    },
+    {
+      durasi: 2.8,
+      lokasi: 'desa',
+      tempat: 'warung',
+      waktu: 'pagi',
+      kamera: { tipe: 'depan', jarak: 12, tinggi: 2 },
+      aktor: [
+        { nama: 'Bu Warti', emosi: 'tawa' },
+        { nama: 'Tio', aksi: 'diam', x: 1.6, emosi: 'kaget' },
+      ],
+      dialog: [{ mulai: 0.4, selesai: 2.5, nama: 'Bu Warti', teks: 'Lho, bel sudah bunyi, Nak!' }],
+    },
+    {
+      durasi: 2.8,
+      lokasi: 'kelas',
+      kamera: { tipe: 'depan', dorong: 'keluar', tebar: 2 },
+      aktor: [
+        { nama: 'Lia', x: -1, aksi: 'duduk', kegiatan: 'ngobrol', lihat: 1 },
+        { nama: 'Tio', x: 1, aksi: 'duduk', kegiatan: 'tidur' },
+      ],
+      dialog: [{ mulai: 0.5, selesai: 2.5, nama: 'Lia', teks: 'Untung gurunya belum datang.' }],
+    },
+  ],
+};
+
+export const MyComposition: React.FC = () => {
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#000000' }}>
+      <RobloxScene naskah={naskah} />
+    </AbsoluteFill>
+  );
+};

@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
-import CodeMirror from '@uiw/react-codemirror';
+import React, { useEffect, useMemo, useRef } from 'react';
+import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
-import { EditorView, keymap } from '@codemirror/view';
+import { RangeSet, StateEffect, StateField } from '@codemirror/state';
+import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { AlertTriangle, Check, FileCode2, Play, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, Check, FileCode2, FileUp, Play, RotateCcw, X } from 'lucide-react';
+import { AVAILABLE_MODULES } from '../runtime/evaluateModule';
 import { CODE_TEMPLATES, type CodeTemplate } from '../templates';
 
 export interface EditorErrorInfo {
@@ -19,6 +21,8 @@ interface CodeEditorPaneProps {
   code: string;
   onChange: (value: string) => void;
   onApply: () => void;
+  /** Dipanggil saat code ditempel atau file dibuka: langsung diterapkan ke preview. */
+  onReplace: (value: string) => void;
   onSelectTemplate: (template: CodeTemplate) => void;
   isDirty: boolean;
   isCompiling: boolean;
@@ -27,7 +31,27 @@ interface CodeEditorPaneProps {
   onDismissError: () => void;
 }
 
-const workbenchTheme = EditorView.theme(
+const setErrorLine = StateEffect.define<number | null>();
+const errorLineField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, tr) {
+    let next = value.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (!effect.is(setErrorLine)) continue;
+      const line = effect.value;
+      next =
+        line === null || line < 1 || line > tr.state.doc.lines
+          ? Decoration.none
+          : RangeSet.of([
+              Decoration.line({ class: 'cm-error-line' }).range(tr.state.doc.line(line).from),
+            ]);
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+export const workbenchTheme = EditorView.theme(
   {
     '&': {
       backgroundColor: '#0E1014',
@@ -67,7 +91,7 @@ const workbenchTheme = EditorView.theme(
   { dark: true }
 );
 
-const workbenchHighlight = syntaxHighlighting(
+export const workbenchHighlight = syntaxHighlighting(
   HighlightStyle.define([
     { tag: tags.keyword, color: '#FF7B5C' },
     { tag: [tags.name, tags.deleted, tags.character, tags.macroName], color: '#E5E8EE' },
@@ -89,6 +113,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   code,
   onChange,
   onApply,
+  onReplace,
   onSelectTemplate,
   isDirty,
   isCompiling,
@@ -96,8 +121,26 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   error,
   onDismissError,
 }) => {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const editorRef = useRef<ReactCodeMirrorRef | null>(null);
+
+  // Sorot baris yang salah dan gulir ke sana.
+  useEffect(() => {
+    const view = editorRef.current?.view;
+    if (!view) return;
+    const line = error?.line ?? null;
+    const valid = line !== null && line >= 1 && line <= view.state.doc.lines;
+    view.dispatch({
+      effects: [
+        setErrorLine.of(valid ? line : null),
+        ...(valid ? [EditorView.scrollIntoView(view.state.doc.line(line).from, { y: 'center' })] : []),
+      ],
+    });
+  }, [error]);
+
   const extensions = useMemo(
     () => [
+      errorLineField,
       javascript({ jsx: true, typescript: true }),
       workbenchTheme,
       workbenchHighlight,
@@ -124,7 +167,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#0E1014]">
       {/* Editor Toolbar */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#222630] bg-[#111317] px-3">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#222630] bg-[#111317] px-3 py-1.5">
         <div className="flex items-center gap-2.5">
           <FileCode2 className="h-4 w-4 text-[#8E95A3]" />
           <span className="font-mono-tech text-xs font-medium text-[#ECEEF2]">
@@ -142,7 +185,7 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Load template"
             defaultValue=""
@@ -158,12 +201,38 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
             <option value="" disabled>
               Load Template...
             </option>
-            {CODE_TEMPLATES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
+            {(['roblox', 'umum'] as const).map((group) => (
+              <optgroup key={group} label={group === 'roblox' ? 'Roblox-HD' : 'Umum'}>
+                {CODE_TEMPLATES.filter((t) => t.group === group).map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            title="Buka satu file .tsx"
+            className="inline-flex h-7 items-center gap-1.5 border border-[#282D38] bg-[#161920] px-2.5 text-xs text-[#C7CCD6] transition-colors hover:border-[#3A4150] hover:text-white"
+          >
+            <FileUp className="h-3.5 w-3.5" />
+            <span>Buka .tsx</span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".tsx,.ts,.jsx,.js,.txt"
+            hidden
+            aria-label="Buka file .tsx"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void file.text().then(onReplace);
+              e.target.value = '';
+            }}
+          />
 
           <button
             type="button"
@@ -190,11 +259,15 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
       {/* CodeMirror Surface */}
       <div className="min-h-0 flex-1 overflow-hidden">
         <CodeMirror
+          ref={editorRef}
           value={code}
           height="100%"
           className="h-full"
           extensions={extensions}
-          onChange={onChange}
+          onChange={(value, viewUpdate) => {
+            onChange(value);
+            if (viewUpdate.transactions.some((t) => t.isUserEvent('input.paste'))) onReplace(value);
+          }}
           basicSetup={{
             lineNumbers: true,
             highlightActiveLineGutter: true,
@@ -252,8 +325,10 @@ export const CodeEditorPane: React.FC<CodeEditorPaneProps> = ({
 
       {/* Footer Shortcut Hint */}
       <div className="flex h-7 shrink-0 items-center justify-between border-t border-[#1E222B] bg-[#0B0C0E] px-3 font-mono-tech text-[11px] text-[#666E7D]">
-        <span>Imports: remotion · @workbench/tts · @remotion/shapes · @remotion/transitions · lucide-react · three</span>
-        <span>Ctrl+S / Ctrl+Enter to apply</span>
+        <span className="truncate" title={AVAILABLE_MODULES.join(', ')}>
+          Import: remotion · @workbench/roblox · @workbench/tts · three · @remotion/* · lucide-react
+        </span>
+        <span className="shrink-0">Ctrl+S / Ctrl+Enter untuk apply</span>
       </div>
     </div>
   );

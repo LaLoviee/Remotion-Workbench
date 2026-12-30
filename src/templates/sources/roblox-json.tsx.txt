@@ -1,0 +1,12 @@
+import React from 'react';
+import { AbsoluteFill } from 'remotion';
+import { RobloxScene } from '@workbench/roblox';
+
+// Adegan dibaca dari tab "Naskah JSON". Ubah naskahnya di sana, lalu klik "Terapkan naskah".
+export const MyComposition: React.FC = () => {
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#000000' }}>
+      <RobloxScene />
+    </AbsoluteFill>
+  );
+};

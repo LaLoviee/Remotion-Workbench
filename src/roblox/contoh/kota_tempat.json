@@ -1,0 +1,14 @@
+{
+ "judul": "Es krim sebelum bus datang",
+ "karakter": {},
+ "adegan": [
+  {"durasi": 2.4, "lokasi": "kota", "tempat": "halte", "kamera": {"tipe": "depan", "jarak": 13, "tinggi": 2},
+   "aktor": [{"nama": "Lia", "aksi": "diam", "x": 0.3, "emosi": "tawa"}, {"nama": "Pak Bram"}],
+   "dialog": [{"mulai": 0.3, "selesai": 2.2, "nama": "Pak Bram", "kata": 0}]},
+  {"durasi": 2.4, "lokasi": "kota", "tempat": "halte", "kamera": {"tipe": "samping_depan", "jarak": 12, "tinggi": 2},
+   "aktor": [{"nama": "Lia", "aksi": "jalan", "ke": "taman_kota", "titik": "pembeli_es", "bagian": "tengah"}]},
+  {"durasi": 2.6, "lokasi": "kota", "tempat": "taman_kota", "kamera": {"tipe": "depan", "jarak": 14, "tinggi": 2},
+   "aktor": [{"nama": "Lia", "aksi": "diam", "x": 1.4, "emosi": "senang"}, {"nama": "Kang Asep"}],
+   "dialog": [{"mulai": 0.3, "selesai": 2.4, "nama": "Kang Asep", "kata": 0}]}
+ ]
+}

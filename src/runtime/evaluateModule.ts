@@ -2,50 +2,108 @@ import React from 'react';
 import * as ReactJSXRuntime from 'react/jsx-runtime';
 import * as ReactDOM from 'react-dom';
 import * as ReactDOMClient from 'react-dom/client';
-import * as Remotion from 'remotion';
-import * as RemotionShapes from '@remotion/shapes';
-import * as RemotionTransitions from '@remotion/transitions';
-import * as TransitionFade from '@remotion/transitions/fade';
-import * as TransitionSlide from '@remotion/transitions/slide';
-import * as TransitionWipe from '@remotion/transitions/wipe';
-import * as TransitionFlip from '@remotion/transitions/flip';
-import * as TransitionClockWipe from '@remotion/transitions/clock-wipe';
-import * as TransitionNone from '@remotion/transitions/none';
 import * as LucideReact from 'lucide-react';
-import * as THREE from 'three';
+import * as RemotionMedia from '@remotion/media';
 import * as WorkbenchTts from '../tts/AutoVoice';
+import { remotionShim } from './remotionShim';
 
-const MODULE_MAP: Record<string, unknown> = {
+/** Selalu tersedia. */
+const STATIC_MODULES: Record<string, unknown> = {
   react: React,
   'react/jsx-runtime': ReactJSXRuntime,
   'react/jsx-dev-runtime': ReactJSXRuntime,
   'react-dom': ReactDOM,
   'react-dom/client': ReactDOMClient,
-  remotion: Remotion,
-  '@remotion/shapes': RemotionShapes,
-  '@remotion/transitions': RemotionTransitions,
-  '@remotion/transitions/fade': TransitionFade,
-  '@remotion/transitions/slide': TransitionSlide,
-  '@remotion/transitions/wipe': TransitionWipe,
-  '@remotion/transitions/flip': TransitionFlip,
-  '@remotion/transitions/clock-wipe': TransitionClockWipe,
-  '@remotion/transitions/none': TransitionNone,
+  remotion: remotionShim,
+  '@remotion/media': RemotionMedia,
   'lucide-react': LucideReact,
-  three: THREE,
   '@workbench/tts': WorkbenchTts,
   'remotion-workbench/tts': WorkbenchTts,
   './AutoVoice': WorkbenchTts,
   './tts': WorkbenchTts,
 };
 
-function customRequire(specifier: string): unknown {
-  if (Object.prototype.hasOwnProperty.call(MODULE_MAP, specifier)) {
-    return MODULE_MAP[specifier];
+/** Dimuat hanya kalau code pengguna mengimpornya. */
+const LAZY_MODULES: Record<string, () => Promise<unknown>> = {
+  '@workbench/roblox': () => import('../roblox'),
+  '@remotion/media-utils': () => import('@remotion/media-utils'),
+  '@remotion/shapes': () => import('@remotion/shapes'),
+  '@remotion/paths': () => import('@remotion/paths'),
+  '@remotion/noise': () => import('@remotion/noise'),
+  '@remotion/motion-blur': () => import('@remotion/motion-blur'),
+  '@remotion/transitions': () => import('@remotion/transitions'),
+  '@remotion/transitions/fade': () => import('@remotion/transitions/fade'),
+  '@remotion/transitions/slide': () => import('@remotion/transitions/slide'),
+  '@remotion/transitions/wipe': () => import('@remotion/transitions/wipe'),
+  '@remotion/transitions/flip': () => import('@remotion/transitions/flip'),
+  '@remotion/transitions/clock-wipe': () => import('@remotion/transitions/clock-wipe'),
+  '@remotion/transitions/none': () => import('@remotion/transitions/none'),
+  '@remotion/three': () => import('@remotion/three'),
+  '@react-three/fiber': () => import('@react-three/fiber'),
+  three: () => import('three'),
+};
+
+export const AVAILABLE_MODULES = [
+  'react',
+  'remotion',
+  ...Object.keys(LAZY_MODULES).filter((k) => !k.includes('transitions/')),
+  '@remotion/media',
+  '@remotion/google-fonts/<NamaFont>',
+  'lucide-react',
+  '@workbench/tts',
+];
+
+const GOOGLE_FONT = /^@remotion\/google-fonts\/([A-Za-z0-9]+)$/;
+
+/** Pengganti ringan @remotion/google-fonts: memuat font lewat CSS Google Fonts. */
+function googleFont(moduleName: string): Record<string, unknown> {
+  const fontFamily = moduleName
+    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+  const loadFont = () => {
+    const id = `gf-${moduleName}`;
+    if (!document.getElementById(id)) {
+      const link = document.createElement('link');
+      link.id = id;
+      link.rel = 'stylesheet';
+      link.crossOrigin = 'anonymous';
+      link.href = `https://fonts.googleapis.com/css?family=${encodeURIComponent(fontFamily)}:400,500,600,700,800,900&display=swap`;
+      document.head.appendChild(link);
+    }
+    return {
+      fontFamily,
+      fonts: {},
+      unicodeRanges: {},
+      waitUntilDone: () => document.fonts.load(`400 16px "${fontFamily}"`).then(() => undefined),
+    };
+  };
+  return { loadFont, fontFamily, getInfo: () => ({ fontFamily, importName: moduleName }) };
+}
+
+export class ModuleNotAvailableError extends Error {
+  constructor(public specifier: string) {
+    super(
+      `Modul "${specifier}" tidak tersedia di Workbench. Yang bisa dipakai: ${AVAILABLE_MODULES.join(', ')}`
+    );
   }
-  const supported = Object.keys(MODULE_MAP)
-    .filter((k) => !k.includes('jsx-dev'))
-    .join(', ');
-  throw new Error(`Module "${specifier}" is not bundled in Workbench. Available: ${supported}`);
+}
+
+async function loadModules(js: string): Promise<Record<string, unknown>> {
+  const loaded: Record<string, unknown> = { ...STATIC_MODULES };
+  const specifiers = new Set(
+    [...js.matchAll(/\brequire\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1])
+  );
+  await Promise.all(
+    [...specifiers].map(async (spec) => {
+      if (Object.prototype.hasOwnProperty.call(STATIC_MODULES, spec)) return;
+      const lazy = Object.prototype.hasOwnProperty.call(LAZY_MODULES, spec) ? LAZY_MODULES[spec] : null;
+      const font = GOOGLE_FONT.exec(spec);
+      if (lazy) loaded[spec] = await lazy();
+      else if (font) loaded[spec] = googleFont(font[1]);
+      else throw new ModuleNotAvailableError(spec);
+    })
+  );
+  return loaded;
 }
 
 function resolveComponentExport(exportsObj: Record<string, unknown>): React.ComponentType | null {
@@ -82,10 +140,16 @@ export type EvaluationResult =
       component: React.ComponentType;
       calculateMetadata?: CompositionCalculateMetadata;
     }
-  | { ok: false; message: string };
+  | { ok: false; message: string; specifier?: string };
 
-export function evaluateCompiledJs(js: string): EvaluationResult {
+export async function evaluateCompiledJs(js: string): Promise<EvaluationResult> {
   try {
+    const modules = await loadModules(js);
+    const customRequire = (specifier: string): unknown => {
+      if (Object.prototype.hasOwnProperty.call(modules, specifier)) return modules[specifier];
+      throw new ModuleNotAvailableError(specifier);
+    };
+
     const exportsObj: Record<string, unknown> = {};
     const moduleObj = { exports: exportsObj };
 
@@ -102,7 +166,7 @@ export function evaluateCompiledJs(js: string): EvaluationResult {
       return {
         ok: false,
         message:
-          'No React component export found. Export a component as `export const MyComposition = ...` or `export default ...`.',
+          'Tidak ada komponen React yang di-export. Tambahkan `export const MyComposition = ...` atau `export default ...`.',
       };
     }
 
@@ -116,6 +180,7 @@ export function evaluateCompiledJs(js: string): EvaluationResult {
     return {
       ok: false,
       message: err instanceof Error ? err.message : String(err),
+      specifier: err instanceof ModuleNotAvailableError ? err.specifier : undefined,
     };
   }
 }

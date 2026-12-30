@@ -1,0 +1,12 @@
+{
+ "judul":"Hujan berdua",
+ "karakter":{"Lia":{"preset":"LIA"},"Galih":{"preset":"GALIH"}},
+ "adegan":[
+  {"durasi":1.8,"lokasi":"sawah","cuaca":"hujan","kamera":{"tipe":"depan","dorong":"masuk"},
+   "aktor":[{"nama":"Lia","x":-1.25,"aksi":"jalan"},{"nama":"Galih","x":1.25,"aksi":"jalan"}]},
+  {"durasi":1.8,"lokasi":"sawah","cuaca":"hujan","petir":[0.6],"kamera":{"tipe":"samping_depan","dorong":"keluar"},
+   "aktor":[{"nama":"Lia","x":-1.25,"aksi":"jalan"},{"nama":"Galih","x":1.25,"aksi":"jalan"}]},
+  {"durasi":1.6,"lokasi":"sawah","cuaca":"hujan","kamera":{"tipe":"dekat","fokus":"Lia"},
+   "aktor":[{"nama":"Lia","x":-1.25,"aksi":"jalan","emosi":"senang"},{"nama":"Galih","x":1.25,"aksi":"jalan"}],
+   "dialog":[{"mulai":0.3,"selesai":1.5,"nama":"Lia","teks":"Untung bawa payung dua."}]}
+ ]}

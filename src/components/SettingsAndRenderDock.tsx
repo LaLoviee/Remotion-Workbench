@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { Download, Eye, EyeOff, Film, FolderOpen, KeyRound, Loader2 } from 'lucide-react';
-import { GEMINI_VOICES, type TtsEngineProvider } from '../tts/shared';
+import React from 'react';
+import { Download, Film, Loader2, X } from 'lucide-react';
 
 export interface ResolutionPreset {
   id: string;
@@ -16,16 +15,11 @@ export const RESOLUTION_PRESETS: ResolutionPreset[] = [
 ];
 
 export interface RenderStatus {
-  jobId: string;
-  stage: 'queued' | 'bundling' | 'selecting' | 'rendering' | 'done' | 'error';
+  stage: 'rendering' | 'done' | 'error';
   progress: number;
   message: string;
-  renderedFrames?: number;
-  totalFrames?: number;
   fileName?: string;
   downloadUrl?: string;
-  outputPath?: string;
-  elapsedMs?: number;
 }
 
 interface SettingsAndRenderDockProps {
@@ -41,17 +35,10 @@ interface SettingsAndRenderDockProps {
   onDurationUnitChange: (unit: 'seconds' | 'frames') => void;
   onDurationValueChange: (val: number) => void;
   autoSyncDuration: boolean;
-  ttsRequiredFrames: number | null;
+  requiredFrames: number | null;
   onToggleAutoSyncDuration: () => void;
-  ttsProvider: TtsEngineProvider;
-  ttsApiKey: string;
-  ttsVoice: string;
-  onTtsProviderChange: (provider: TtsEngineProvider) => void;
-  onTtsApiKeyChange: (apiKey: string) => void;
-  onTtsApiKeyCommit: () => void;
-  onTtsVoiceChange: (voice: string) => void;
-  onTtsVoiceCommit: () => void;
   onRender: () => void;
+  onCancelRender: () => void;
   renderStatus: RenderStatus | null;
   isRendering: boolean;
   canRender: boolean;
@@ -70,23 +57,14 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
   onDurationUnitChange,
   onDurationValueChange,
   autoSyncDuration,
-  ttsRequiredFrames,
+  requiredFrames,
   onToggleAutoSyncDuration,
-  ttsProvider,
-  ttsApiKey,
-  ttsVoice,
-  onTtsProviderChange,
-  onTtsApiKeyChange,
-  onTtsApiKeyCommit,
-  onTtsVoiceChange,
-  onTtsVoiceCommit,
   onRender,
+  onCancelRender,
   renderStatus,
   isRendering,
   canRender,
 }) => {
-  const [showApiKey, setShowApiKey] = useState(false);
-  const hasApiKey = ttsApiKey.trim().length > 0;
   const matchedPreset = RESOLUTION_PRESETS.find(
     (p) => p.width === width && p.height === height
   );
@@ -100,7 +78,7 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
   const progressPct = renderStatus ? Math.max(0, Math.min(100, renderStatus.progress)) : 0;
 
   return (
-    <div className="shrink-0 border-t border-[#222630] bg-[#111317] p-3.5">
+    <div className="shrink-0 border-t border-[#222630] bg-[#111317] p-3">
       {/* Settings Grid */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Resolution */}
@@ -175,16 +153,16 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
             <label className="block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
               Duration ({durationInFrames}F / {(durationInFrames / fps).toFixed(2)}s)
             </label>
-            {ttsRequiredFrames !== null &&
+            {requiredFrames !== null &&
               !autoSyncDuration &&
-              durationInFrames < ttsRequiredFrames && (
+              durationInFrames < requiredFrames && (
                 <button
                   type="button"
                   onClick={onToggleAutoSyncDuration}
-                  title="Auto-sync duration so TTS audio is not clipped"
+                  title="Samakan durasi supaya voice over tidak terpotong"
                   className="font-mono-tech text-[10px] text-amber-400 underline-offset-2 hover:underline"
                 >
-                  Needs {ttsRequiredFrames}F · Sync
+                  Butuh {requiredFrames}F, samakan
                 </button>
               )}
           </div>
@@ -212,8 +190,8 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
               onClick={onToggleAutoSyncDuration}
               title={
                 autoSyncDuration
-                  ? 'Auto-sync composition duration to TTS audio is ON'
-                  : 'Enable auto-sync composition duration to TTS audio'
+                  ? 'Durasi video mengikuti voice over dan adegan (aktif)'
+                  : 'Ikuti panjang voice over dan adegan'
               }
               className={`font-mono-tech border border-l-0 border-[#282D38] px-2 text-[10px] uppercase transition-colors ${
                 autoSyncDuration
@@ -227,114 +205,8 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
         </div>
       </div>
 
-      {/* Voice AI / Auto-TTS Settings */}
-      <div className="mt-3 border-t border-[#1E222B] pt-3">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-          {/* Provider */}
-          <div className="lg:col-span-4">
-            <label className="mb-1.5 block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-              Voice AI Provider
-            </label>
-            <select
-              value={ttsProvider}
-              onChange={(e) => onTtsProviderChange(e.target.value as TtsEngineProvider)}
-              aria-label="Voice AI Provider"
-              className="h-8 w-full border border-[#282D38] bg-[#171A21] px-2 text-xs text-[#ECEEF2] outline-none focus:border-[#FF4D2E]"
-            >
-              <option value="gemini">Gemini Audio (Google AI Studio)</option>
-              <option value="elevenlabs">ElevenLabs (Multilingual v2)</option>
-            </select>
-          </div>
-
-          {/* Voice Preset / ID */}
-          <div className="lg:col-span-3">
-            <label className="mb-1.5 block font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-              {ttsProvider === 'gemini' ? 'Gemini Voice' : 'ElevenLabs Voice ID'}
-            </label>
-            {ttsProvider === 'gemini' ? (
-              <select
-                value={ttsVoice || 'auto'}
-                onChange={(e) => onTtsVoiceChange(e.target.value)}
-                aria-label="Gemini Voice"
-                className="h-8 w-full border border-[#282D38] bg-[#171A21] px-2 text-xs text-[#ECEEF2] outline-none focus:border-[#FF4D2E]"
-              >
-                <option value="auto">Auto (Charon / Kore)</option>
-                {GEMINI_VOICES.map((v) => (
-                  <option key={v} value={v}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type="text"
-                value={ttsVoice}
-                onChange={(e) => onTtsVoiceChange(e.target.value)}
-                onBlur={onTtsVoiceCommit}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') onTtsVoiceCommit();
-                }}
-                placeholder="Default (Adam / Rachel)"
-                aria-label="ElevenLabs Voice ID"
-                className="font-mono-tech h-8 w-full border border-[#282D38] bg-[#171A21] px-2 text-xs text-[#ECEEF2] placeholder-[#5E6574] outline-none focus:border-[#FF4D2E]"
-              />
-            )}
-          </div>
-
-          {/* API Key */}
-          <div className="lg:col-span-5">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label className="flex items-center gap-1 font-mono-tech text-[10px] tracking-wider text-[#8E95A3] uppercase">
-                <KeyRound className="h-3 w-3" />
-                <span>API Key</span>
-              </label>
-              <span
-                className={`font-mono-tech text-[10px] ${
-                  hasApiKey ? 'text-emerald-400' : 'text-amber-400/90'
-                }`}
-              >
-                {hasApiKey
-                  ? ttsProvider === 'gemini'
-                    ? 'Active: Gemini Audio'
-                    : 'Active: ElevenLabs'
-                  : 'Fallback: Edge TTS'}
-              </span>
-            </div>
-            <div className="flex h-8">
-              <input
-                type={showApiKey ? 'text' : 'password'}
-                value={ttsApiKey}
-                onChange={(e) => onTtsApiKeyChange(e.target.value)}
-                onBlur={onTtsApiKeyCommit}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') onTtsApiKeyCommit();
-                }}
-                placeholder={
-                  ttsProvider === 'gemini'
-                    ? 'AIza... (kosong = Edge TTS)'
-                    : 'sk_... (kosong = Edge TTS)'
-                }
-                autoComplete="off"
-                spellCheck={false}
-                aria-label="API Key"
-                className="font-mono-tech min-w-0 flex-1 border border-[#282D38] bg-[#171A21] px-2.5 text-xs text-[#ECEEF2] placeholder-[#5E6574] outline-none focus:border-[#FF4D2E]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowApiKey((v) => !v)}
-                title={showApiKey ? 'Hide API Key' : 'Show API Key'}
-                aria-label={showApiKey ? 'Hide API Key' : 'Show API Key'}
-                className="flex w-8 items-center justify-center border border-l-0 border-[#282D38] bg-[#1C2029] text-[#A1A7B3] hover:text-white"
-              >
-                {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Render Action & Progress */}
-      <div className="mt-3.5 border-t border-[#1E222B] pt-3">
+      <div className="mt-3 border-t border-[#1E222B] pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
@@ -350,12 +222,19 @@ export const SettingsAndRenderDock: React.FC<SettingsAndRenderDockProps> = ({
             <span>{isRendering ? 'Rendering MP4...' : 'Render Video (MP4)'}</span>
           </button>
 
+          {isRendering && (
+            <button
+              type="button"
+              onClick={onCancelRender}
+              className="inline-flex h-9 items-center gap-1.5 border border-[#282D38] bg-[#161920] px-3 text-xs text-[#C7CCD6] hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+              Batalkan
+            </button>
+          )}
+
           {renderStatus?.stage === 'done' && renderStatus.downloadUrl && (
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 border border-[#282D38] bg-[#161920] px-2.5 py-1.5 font-mono-tech text-[11px] text-[#A1A7B3]">
-                <FolderOpen className="h-3.5 w-3.5 text-emerald-400" />
-                {renderStatus.outputPath}
-              </span>
               <a
                 href={renderStatus.downloadUrl}
                 download={renderStatus.fileName}

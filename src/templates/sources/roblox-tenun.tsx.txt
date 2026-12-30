@@ -1,0 +1,232 @@
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import * as THREE from 'three';
+import { AutoVoice, TTS_VOICES, useAutoVoiceTimeline } from '@workbench/tts';
+
+// Satu file .tsx mandiri: karakter blok bermotif tenun, lima lokasi, dialog AutoVoice.
+type Lokasi = 'desa' | 'kota' | 'sawah' | 'kelas' | 'studio';
+type Baris = { text: string; voice: string; siapa: 'Sari' | 'Dimas'; lokasi: Lokasi; jalan: boolean; pauseAfterSeconds?: number };
+
+const CERITA: Baris[] = [
+  { siapa: 'Sari', lokasi: 'desa', jalan: true, voice: TTS_VOICES.GADIS, text: 'Ayo ikut, kainnya sudah jadi!' },
+  { siapa: 'Dimas', lokasi: 'sawah', jalan: true, voice: TTS_VOICES.ARDI, text: 'Tunggu, sawahnya licin.' },
+  { siapa: 'Sari', lokasi: 'kota', jalan: true, voice: TTS_VOICES.GADIS, text: 'Kita jual di pasar kota.' },
+  { siapa: 'Dimas', lokasi: 'studio', jalan: false, voice: TTS_VOICES.ARDI, text: 'Laku semua! Besok tenun lagi.', pauseAfterSeconds: 0.4 },
+];
+
+const LATAR: Record<Lokasi, { langit: string; tanah: string; jalan: string }> = {
+  desa: { langit: '#9fd4f2', tanah: '#7fb35a', jalan: '#c9a26b' },
+  sawah: { langit: '#bfe3ee', tanah: '#8fc24a', jalan: '#a9865a' },
+  kota: { langit: '#a9c3dc', tanah: '#9aa3ad', jalan: '#4b515c' },
+  kelas: { langit: '#f0dfbd', tanah: '#b98c5a', jalan: '#b98c5a' },
+  studio: { langit: '#5b4b8a', tanah: '#3d3363', jalan: '#6f5fa6' },
+};
+
+const kain = (dasar: string, benang: string): THREE.CanvasTexture => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.fillStyle = dasar;
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = benang;
+  for (let y = 0; y < 8; y++)
+    for (let x = 0; x < 8; x++) if (Math.abs(x - 3.5) + Math.abs(y - 3.5) < 4 && (x + y) % 2 === 0) g.fillRect(x * 8, y * 8, 8, 8);
+  g.fillStyle = 'rgba(0,0,0,0.10)';
+  for (let i = 0; i < 64; i += 4) {
+    g.fillRect(i, 0, 1, 64);
+    g.fillRect(0, i, 64, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+
+const wajah = (mulut: boolean): THREE.CanvasTexture => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e9b98c';
+  g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#241c1a';
+  g.fillRect(34, 50, 12, 20);
+  g.fillRect(82, 50, 12, 20);
+  g.fillStyle = mulut ? '#7d2b2b' : '#241c1a';
+  if (mulut) g.fillRect(50, 86, 28, 18);
+  else g.fillRect(48, 90, 32, 5);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+
+const kotak = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0): THREE.Mesh => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+};
+const warna = (color: string) => new THREE.MeshLambertMaterial({ color });
+
+const buatOrang = (baju: string, benang: string, celana: string, rambut: string, panjang: boolean) => {
+  const g = new THREE.Group();
+  const kulit = warna('#e9b98c');
+  const kainMat = new THREE.MeshLambertMaterial({ map: kain(baju, benang) });
+  const diam = new THREE.MeshLambertMaterial({ map: wajah(false) });
+  const bicara = new THREE.MeshLambertMaterial({ map: wajah(true) });
+  g.add(kotak(1, 1.1, 0.55, kainMat, 0, 1.55));
+  const kepala = kotak(0.86, 0.86, 0.86, [kulit, kulit, kulit, kulit, diam, kulit], 0, 2.55);
+  kepala.add(kotak(0.96, 0.3, 0.96, warna(rambut), 0, 0.42));
+  kepala.add(kotak(0.96, panjang ? 1.1 : 0.5, 0.2, warna(rambut), 0, panjang ? 0 : 0.2, -0.42));
+  g.add(kepala);
+  const sendi = (x: number, y: number, h: number, m: THREE.Material) => {
+    const s = new THREE.Group();
+    s.position.set(x, y, 0);
+    s.add(kotak(0.42, h, 0.46, m, 0, -h / 2));
+    g.add(s);
+    return s;
+  };
+  const lengan = [sendi(-0.73, 2.05, 1.05, kainMat), sendi(0.73, 2.05, 1.05, kainMat)];
+  const kaki = [sendi(-0.26, 1, 1, warna(celana)), sendi(0.26, 1, 1, warna(celana))];
+  const pose = (t: number, jalan: boolean, ngomong: boolean) => {
+    const ayun = jalan ? Math.sin(t * 8) * 0.7 : 0;
+    lengan[0].rotation.x = ayun;
+    lengan[1].rotation.x = ngomong && !jalan ? -1.2 + Math.sin(t * 10) * 0.25 : -ayun;
+    kaki[0].rotation.x = -ayun;
+    kaki[1].rotation.x = ayun;
+    g.position.y = jalan ? Math.abs(Math.sin(t * 8)) * 0.07 : Math.sin(t * 2.4) * 0.015;
+    kepala.rotation.z = ngomong ? Math.sin(t * 6) * 0.05 : 0;
+    (kepala.material as THREE.Material[])[4] = ngomong && Math.sin(t * 22) > 0 ? bicara : diam;
+  };
+  return { g, pose };
+};
+
+const buatLokasi = (l: Lokasi): THREE.Group => {
+  const g = new THREE.Group();
+  const s = LATAR[l];
+  g.add(kotak(60, 0.4, 90, warna(s.tanah), 0, -0.25, -20));
+  g.add(kotak(5, 0.42, 90, warna(s.jalan), 0, -0.23, -20));
+  for (let i = 0; i < 9; i++) {
+    for (const q of [-1, 1]) {
+      const z = 2 - i * 5;
+      if (l === 'desa') {
+        g.add(kotak(3, 2, 3, warna(i % 2 ? '#d8b98a' : '#c99a62'), q * 6, 1, z));
+        const atap = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.7, 4), warna('#a5482f'));
+        atap.position.set(q * 6, 2.85, z);
+        atap.rotation.y = Math.PI / 4;
+        g.add(atap);
+      } else if (l === 'sawah') {
+        for (let k = 0; k < 5; k++) g.add(kotak(4.4, 0.35 + (k % 2) * 0.12, 0.35, warna(k % 2 ? '#5f9e35' : '#a8cf52'), q * 5.4, 0.15, z + k * 0.9));
+        if (i % 3 === 0) {
+          g.add(kotak(0.35, 4, 0.35, warna('#8a623b'), q * 9, 2, z));
+          g.add(kotak(2.6, 0.3, 2.6, warna('#3f8a3a'), q * 9, 4, z));
+        }
+      } else if (l === 'kota') {
+        const h = 4 + ((i * 7 + (q > 0 ? 3 : 0)) % 6);
+        g.add(kotak(3.6, h, 3.8, warna(['#c96f4a', '#5f86a8', '#d9c08a'][i % 3]), q * 6, h / 2, z));
+        for (let y = 1; y < h - 0.6; y += 1.3) g.add(kotak(0.1, 0.6, 2.6, warna('#f6e7a8'), q * 4.18, y, z));
+      }
+    }
+  }
+  if (l === 'kelas' || l === 'studio') {
+    g.add(kotak(16, 8, 0.3, warna(s.langit), 0, 4, -4));
+    if (l === 'kelas') g.add(kotak(6, 2.4, 0.1, warna('#2f6b4f'), 0, 3, -3.8));
+    for (let i = -2; i <= 2; i++)
+      g.add(kotak(1.3, 5, 0.12, new THREE.MeshLambertMaterial({ map: kain(['#c8372d', '#e0a030', '#2f7f86'][Math.abs(i)], '#fff2d8') }), i * 2.2, l === 'studio' ? 3.6 : 9, -3.7));
+  }
+  return g;
+};
+
+export const MyComposition: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const timeline = useAutoVoiceTimeline(CERITA, { gapInSeconds: 0.5, tailInSeconds: 0.6 });
+  const baris = timeline.displayLine ?? timeline.items[0];
+  const adegan = CERITA[baris?.index ?? 0];
+  const mulai = baris?.startFrame ?? 0;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dunia = useRef<ReturnType<typeof siapkan> | null>(null);
+
+  const siapkan = useMemo(
+    () => (canvas: HTMLCanvasElement) => {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(width, height, false);
+      renderer.shadowMap.enabled = true;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 120);
+      scene.add(new THREE.HemisphereLight('#ffffff', '#8a7a6a', 2));
+      const matahari = new THREE.DirectionalLight('#fff1d6', 2.4);
+      matahari.position.set(5, 10, 7);
+      matahari.castShadow = true;
+      matahari.shadow.mapSize.set(2048, 2048);
+      scene.add(matahari);
+      const lokasi = Object.fromEntries((Object.keys(LATAR) as Lokasi[]).map((l) => [l, buatLokasi(l)])) as Record<Lokasi, THREE.Group>;
+      Object.values(lokasi).forEach((g) => scene.add(g));
+      const Sari = buatOrang('#c8372d', '#ffd166', '#3b2a4a', '#2a1a16', true);
+      const Dimas = buatOrang('#2f6f86', '#f4e6c3', '#3a4048', '#1d1a1a', false);
+      Sari.g.position.x = -0.95;
+      Dimas.g.position.x = 0.95;
+      scene.add(Sari.g, Dimas.g);
+      return { renderer, scene, camera, lokasi, Sari, Dimas };
+    },
+    [width, height]
+  );
+
+  useLayoutEffect(() => {
+    if (!canvasRef.current) return;
+    const d = siapkan(canvasRef.current);
+    dunia.current = d;
+    return () => {
+      d.renderer.dispose();
+      dunia.current = null;
+    };
+  }, [siapkan]);
+
+  useLayoutEffect(() => {
+    const d = dunia.current;
+    if (!d || !adegan) return;
+    const t = frame / fps;
+    const lokal = (frame - mulai) / fps;
+    (Object.keys(d.lokasi) as Lokasi[]).forEach((l) => {
+      d.lokasi[l].visible = l === adegan.lokasi;
+      d.lokasi[l].position.z = adegan.jalan && l === adegan.lokasi ? -((lokal * 2.2) % 5) : 0;
+    });
+    d.scene.background = new THREE.Color(LATAR[adegan.lokasi].langit);
+    d.scene.fog = new THREE.Fog(LATAR[adegan.lokasi].langit, 14, 46);
+    d.Sari.pose(t, adegan.jalan, timeline.isSpeaking && adegan.siapa === 'Sari');
+    d.Dimas.pose(t + 0.2, adegan.jalan, timeline.isSpeaking && adegan.siapa === 'Dimas');
+    const dekat = interpolate(lokal, [0, 3], [10.5, 8.6], { extrapolateRight: 'clamp' });
+    d.camera.position.set(adegan.siapa === 'Sari' ? -2.4 : 2.4, 2.5, dekat);
+    d.camera.lookAt(0, 1.6, 0);
+    d.renderer.render(d.scene, d.camera);
+  });
+
+  const masuk = spring({ frame: frame - mulai, fps, config: { damping: 15 } });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#000000' }}>
+      <canvas ref={canvasRef} width={width} height={height} style={{ width, height }} />
+      {timeline.items.map((item) => (
+        <AutoVoice key={item.index} text={item.text} voice={item.voice} startFrom={item.startFrame} durationInFrames={item.durationInFrames} />
+      ))}
+      <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: height * 0.12 }}>
+        <div
+          style={{
+            transform: `translateY(${(1 - masuk) * 40}px)`,
+            backgroundColor: 'rgba(20,16,30,0.82)',
+            color: '#ffffff',
+            padding: '24px 40px',
+            borderRadius: 18,
+            maxWidth: width * 0.84,
+            textAlign: 'center',
+            fontFamily: 'Inter, system-ui, sans-serif',
+          }}
+        >
+          <div style={{ fontSize: 34, fontWeight: 700, color: '#ffd166' }}>{adegan?.siapa}</div>
+          <div style={{ fontSize: 54, fontWeight: 700, lineHeight: 1.25 }}>{baris?.text}</div>
+        </div>
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};

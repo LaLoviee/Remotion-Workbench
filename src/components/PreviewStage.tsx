@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
 import { MonitorPlay } from 'lucide-react';
-import { PreviewErrorBoundary } from './ErrorBoundary';
+import { playheadStore } from '../audio/playhead';
 
 interface PreviewStageProps {
   component: React.ComponentType | null;
@@ -10,7 +10,7 @@ interface PreviewStageProps {
   height: number;
   fps: number;
   durationInFrames: number;
-  onRuntimeError: (message: string) => void;
+  playerRef: React.RefObject<PlayerRef | null>;
 }
 
 export const PreviewStage: React.FC<PreviewStageProps> = ({
@@ -20,10 +20,9 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
   height,
   fps,
   durationInFrames,
-  onRuntimeError,
+  playerRef,
 }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const playerRef = useRef<PlayerRef | null>(null);
   const [stageSize, setStageSize] = useState({ width: 640, height: 480 });
   const [currentFrame, setCurrentFrame] = useState(0);
 
@@ -51,13 +50,14 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
 
     const onFrameUpdate = (e: { detail: { frame: number } }) => {
       setCurrentFrame(e.detail.frame);
+      playheadStore.set(e.detail.frame);
     };
 
     player.addEventListener('frameupdate', onFrameUpdate);
     return () => {
       player.removeEventListener('frameupdate', onFrameUpdate);
     };
-  }, [revisionKey, component]);
+  }, [revisionKey, component, playerRef, width, height, fps, durationInFrames]);
 
   const fitted = useMemo(() => {
     const aspect = width / height;
@@ -73,24 +73,13 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
     };
   }, [stageSize, width, height]);
 
-  const WrappedComponent = useMemo(() => {
-    if (!component) return null;
-    const Comp = component;
-    const GuardedComposition: React.FC = () => (
-      <PreviewErrorBoundary resetKey={revisionKey} onError={onRuntimeError}>
-        <Comp />
-      </PreviewErrorBoundary>
-    );
-    return GuardedComposition;
-  }, [component, revisionKey, onRuntimeError]);
-
   const currentSec = (currentFrame / fps).toFixed(2);
   const totalSec = (durationInFrames / fps).toFixed(2);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#08090B]">
       {/* Stage Header */}
-      <div className="flex h-11 shrink-0 items-center justify-between border-b border-[#222630] bg-[#111317] px-3.5">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b border-[#222630] bg-[#111317] px-3.5">
         <div className="flex items-center gap-2">
           <MonitorPlay className="h-4 w-4 text-[#8E95A3]" />
           <span className="text-xs font-medium tracking-wide text-[#ECEEF2] uppercase">
@@ -120,7 +109,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
         ref={stageRef}
         className="stage-grid-bg flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
       >
-        {WrappedComponent ? (
+        {component ? (
           <div
             style={{ width: fitted.width, height: fitted.height }}
             className="border border-[#2A2F3A] bg-black shadow-none"
@@ -128,7 +117,7 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
             <Player
               key={`${revisionKey}-${width}x${height}-${fps}-${durationInFrames}`}
               ref={playerRef}
-              component={WrappedComponent}
+              component={component}
               durationInFrames={durationInFrames}
               compositionWidth={width}
               compositionHeight={height}
@@ -140,13 +129,14 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
               controls
               loop
               clickToPlay
-              numberOfSharedAudioTags={20}
+              numberOfSharedAudioTags={0}
+              initialFrame={Math.min(playheadStore.get(), durationInFrames - 1)}
               acknowledgeRemotionLicense
             />
           </div>
         ) : (
           <div className="border border-[#252932] bg-[#111317] px-5 py-3 font-mono-tech text-xs text-[#8E95A3]">
-            Fix TSX errors and click Apply / Update Preview
+            Perbaiki error di editor, lalu klik Apply / Update Preview
           </div>
         )}
       </div>

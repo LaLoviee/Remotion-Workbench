@@ -1,0 +1,29 @@
+{
+ "judul": "Kaus kaki yang hilang",
+ "karakter": {
+  "Tio": {
+   "gender": "cowok", "peran": "MC", "rambut": "jabrik", "warna_rambut": "kopi", "kulit": "#dba57c",
+   "gaya_baju": "hoodie", "baju": "kunyit", "aksen": "manggis", "celana": "nila", "celana_pendek": true, "sepatu": "manggis",
+   "aksesori": ["selempang"], "wajah": {"mata": "bulat", "alis": "naik"},
+   "dialog": ["Kaus kakiku hilang sebelah!", "Bu, lihat kaus kakiku?"]
+  },
+  "Nek Ijah": {
+   "gender": "cewek", "peran": "tetangga, suka merajut", "tempat": "warung", "titik": "meja", "rambut": "cepol", "warna_rambut": "abu",
+   "gaya_baju": "tunik", "baju": "manggis", "aksen": "langit", "celana": "arang", "aksesori": ["bunga"], "wajah": "OMA",
+   "dialog": ["Lha, itu nongol dari tasmu."]
+  }
+ },
+ "adegan": [
+  {"durasi": 2.6, "lokasi": "desa", "tempat": "rumah_mc", "waktu": "pagi", "kamera": {"tipe": "depan", "jarak": 15, "tinggi": 2, "geser": 0.15, "dorong": "masuk"},
+   "aktor": [{"nama": "Tio", "aksi": "diam", "emosi": "kaget"}],
+   "dialog": [{"mulai": 0.4, "selesai": 2.4, "nama": "Tio", "kata": 0}]},
+  {"durasi": 2.2, "lokasi": "desa", "tempat": "rumah_mc", "waktu": "pagi", "kamera": {"tipe": "samping_depan", "jarak": 11, "tinggi": 2},
+   "aktor": [{"nama": "Tio", "aksi": "lari", "ke": "warung", "bagian": "tengah"}]},
+  {"durasi": 2.6, "lokasi": "desa", "tempat": "warung", "waktu": "pagi", "kamera": {"tipe": "depan", "jarak": 12, "tinggi": 2, "geser": 0.2, "dorong": "masuk"},
+   "aktor": [{"nama": "Tio", "aksi": "diam", "x": 1.6, "emosi": "tawa", "lihat": -0.6}, {"nama": "Bu Warti"}],
+   "dialog": [{"mulai": 0.4, "selesai": 2.3, "nama": "Tio", "kata": 1}]},
+  {"durasi": 2.4, "lokasi": "desa", "tempat": "warung", "waktu": "pagi", "kamera": {"tipe": "dekat", "fokus": "Nek Ijah", "jarak": 12},
+   "aktor": [{"nama": "Nek Ijah", "emosi": "senang"}],
+   "dialog": [{"mulai": 0.3, "selesai": 2.2, "nama": "Nek Ijah", "kata": 0}]}
+ ]
+}

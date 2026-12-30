@@ -1,0 +1,15 @@
+{
+ "judul": "Keliling desa",
+ "karakter": {},
+ "adegan": [
+  {"durasi": 2.5, "lokasi": "desa", "tempat": "rumah_mc", "waktu": "siang", "kamera": {"tipe": "belakang", "jarak": 11, "tinggi": 3},
+   "aktor": [{"nama": "Lia", "aksi": "jalan", "ke": "taman", "x": -0.7}, {"nama": "Galih", "aksi": "jalan", "ke": "taman", "x": 0.7}]},
+  {"durasi": 2, "lokasi": "desa", "tempat": "taman", "kamera": {"tipe": "depan", "jarak": 13, "tinggi": 2},
+   "aktor": [{"nama": "Lia", "aksi": "diam", "emosi": "senang"}, {"nama": "Galih", "aksi": "diam"}]},
+  {"durasi": 2, "lokasi": "desa", "tempat": "danau", "waktu": "sore", "kamera": {"tipe": "atas", "jarak": 15, "tinggi": 2, "dorong": "keluar"},
+   "aktor": [{"nama": "Lia", "titik": "dermaga"}, {"nama": "Mbah Darmo"}]},
+  {"durasi": 2, "lokasi": "desa", "tempat": "dalam_rumah", "waktu": "malam", "kamera": {"tipe": "depan", "jarak": 11},
+   "aktor": [{"nama": "Lia", "aksi": "diam", "emosi": "tawa"}, {"nama": "Galih", "titik": "sofa"}],
+   "dialog": [{"mulai": 0.3, "selesai": 1.8, "nama": "Lia", "teks": "Besok ke danau lagi, ya!"}]}
+ ]
+}

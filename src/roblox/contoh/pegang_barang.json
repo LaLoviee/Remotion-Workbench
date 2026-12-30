@@ -1,0 +1,12 @@
+{
+ "judul":"Pulang dari pasar",
+ "karakter":{"Bima":{"preset":"BIMA"},"Sari":{"preset":"LIA","wajah":"SARI"},"Nanda":{"preset":"KIRANA","wajah":"NANDA","rambut":"pixie"}},
+ "adegan":[
+  {"durasi":2,"lokasi":"sawah","waktu":"pagi","cuaca":"cerah","kamera":{"tipe":"depan","dorong":"masuk"},
+   "aktor":[{"nama":"Sari","x":-1.7,"aksi":"jalan","barang":"tas_belanja","warna_barang":"#e0453a","emosi":"senang"},
+            {"nama":"Bima","x":0,"aksi":"jalan","barang":"kardus"},
+            {"nama":"Nanda","x":1.7,"aksi":"jalan","barang":"bunga","warna_barang":"#e8527a"}]},
+  {"durasi":1.8,"lokasi":"sawah","waktu":"pagi","cuaca":"cerah","kamera":{"tipe":"dekat","fokus":"Nanda"},
+   "aktor":[{"nama":"Sari","x":-1.7,"aksi":"jalan","barang":"gelas"},{"nama":"Nanda","x":1.7,"aksi":"jalan","barang":"bunga","emosi":"tawa"}],
+   "dialog":[{"mulai":0.2,"selesai":1.6,"teks":"Bunganya buat Ibu!"}]}
+ ]}
